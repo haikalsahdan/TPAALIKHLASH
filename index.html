@@ -1,0 +1,1657 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TPA AL IKHLASH</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body {
+            min-height: 100dvh;
+            background: #f0fdfa;
+            color: #0f172a;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px;
+        }
+        .wrap {
+            width: 100%;
+            max-width: 720px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .box {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+        }
+        .top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        h1 { font-size: 1.4rem; color: #0f766e; }
+        h2 { font-size: 1.15rem; margin-bottom: 12px; text-align: center; }
+        .clock-box { text-align: right; }
+        .clock { font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+        .date { font-size: 0.8rem; color: #64748b; }
+        .banner {
+            margin-top: 12px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: #fef3c7;
+            color: #92400e;
+            font-size: 0.9rem;
+            font-weight: 600;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+        .marquee-text {
+            display: inline-block;
+            padding-left: 100%;
+            animation: gerak 14s linear infinite;
+        }
+        @keyframes gerak {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-100%); }
+        }
+        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .grid-murid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 14px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .grid-months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+        @media (max-width: 600px) {
+            .grid-2, .grid-3, .grid-months { grid-template-columns: 1fr; }
+            .top { flex-direction: column; align-items: flex-start; }
+            .clock-box { text-align: left; }
+        }
+        .tile {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 14px;
+            padding: 20px 12px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #0f172a;
+            cursor: pointer;
+            text-align: center;
+        }
+        .tile:hover { border-color: #0f766e; background: #ccfbf1; }
+        label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; }
+        input, textarea, select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 0.92rem;
+            margin-bottom: 12px;
+            background: #ffffff;
+        }
+        .row-btn { display: flex; gap: 10px; margin-top: 6px; }
+        button {
+            padding: 10px 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-main { background: #0f766e; color: #ffffff; flex: 1; }
+        .btn-sec { background: #e2e8f0; color: #0f172a; flex: 1; }
+        .btn-full { width: 100%; margin-top: 10px; background: #e2e8f0; color: #0f172a; }
+        .msg { margin-top: 10px; font-size: 0.85rem; font-weight: 600; text-align: center; color: #0f766e; }
+        .err { color: #e11d48; }
+        .list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+        .item {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            background: #f8fafc;
+        }
+        .month-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px;
+            background: #f8fafc;
+        }
+        .month-card strong { display: block; font-size: 0.85rem; margin-bottom: 6px; color: #0f766e; }
+        .month-card input, .month-card select { margin-bottom: 6px; padding: 7px 8px; font-size: 0.82rem; }
+        .rank-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px 14px;
+            background: #f8fafc;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .rank-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .rank-pos {
+            min-width: 34px;
+            height: 34px;
+            border-radius: 999px;
+            background: #ccfbf1;
+            color: #0f766e;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+        }
+        .rank-pos.top1 { background: #fef3c7; color: #92400e; }
+        .rank-pos.top2 { background: #e2e8f0; color: #1e293b; }
+        .rank-pos.top3 { background: #ffedd5; color: #9a3412; }
+        .rank-score {
+            font-size: 1rem;
+            font-weight: 800;
+            color: #0f766e;
+            white-space: nowrap;
+        }
+        .score-log-item {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 9px 12px;
+            background: #ffffff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.85rem;
+        }
+        .score-log-pts {
+            font-weight: 800;
+            white-space: nowrap;
+        }
+        .score-log-pts.plus { color: #0f766e; }
+        .score-log-pts.minus { color: #e11d48; }
+        .btn-del-mini {
+            background: #fee2e2;
+            color: #b91c1c;
+            padding: 4px 8px;
+            font-size: 0.75rem;
+            border-radius: 7px;
+            font-weight: 700;
+        }
+        .finance-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 14px;
+            margin-bottom: 12px;
+        }
+        @media (max-width: 600px) {
+            .finance-summary-grid { grid-template-columns: 1fr; }
+        }
+        .fin-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px;
+            background: #f8fafc;
+        }
+        .fin-label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #64748b;
+            margin-bottom: 4px;
+        }
+        .fin-val {
+            font-size: 1.02rem;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .fin-card.total {
+            border-color: #0f766e;
+            background: #f0fdfa;
+        }
+        .fin-card.total .fin-val { color: #0f766e; }
+        .keu-entry-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 10px;
+            margin-bottom: 12px;
+        }
+        .keu-entry-item {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 9px 12px;
+            background: #ffffff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.85rem;
+        }
+        .keu-badge {
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 999px;
+            display: inline-block;
+            margin-right: 6px;
+        }
+        .keu-badge.masuk { background: #ccfbf1; color: #0f766e; }
+        .keu-badge.keluar { background: #ffe4e6; color: #be123c; }
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 999;
+        }
+        .modal-card {
+            width: 100%;
+            max-width: 400px;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
+        }
+        .modal-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: #0f766e;
+            margin-bottom: 8px;
+        }
+        .modal-desc {
+            font-size: 0.9rem;
+            color: #334155;
+            line-height: 1.45;
+            margin-bottom: 14px;
+            white-space: pre-line;
+        }
+        .toast-bar {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #0f172a;
+            color: #ffffff;
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            z-index: 1000;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+            max-width: 90vw;
+            text-align: center;
+        }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <header class="box">
+        <div class="top">
+            <div>
+                <strong>TPA AL IKHLASH</strong>
+                <h1>Sistem Informasi</h1>
+            </div>
+            <div class="clock-box">
+                <div id="clock" class="clock">00:00:00</div>
+                <div id="date" class="date">-</div>
+            </div>
+        </div>
+        <div id="banner" class="banner hidden"></div>
+    </header>
+
+    <!-- Menu Awal -->
+    <main id="view-home" class="box">
+        <h2>Pilih Akses</h2>
+        <div class="grid-2">
+            <button type="button" class="tile" onclick="openLogin('admin')">🔐 Admin</button>
+            <button type="button" class="tile" onclick="openLogin('murid')">📖 Murid</button>
+        </div>
+    </main>
+
+    <!-- Login Sandi -->
+    <section id="view-login" class="box hidden">
+        <h2 id="login-title">Masuk</h2>
+        <form id="login-form">
+            <label for="login-pass">Kata Sandi</label>
+            <input type="password" id="login-pass" placeholder="Masukkan sandi..." required>
+            <div class="row-btn">
+                <button type="button" class="btn-sec" onclick="showView('view-home')">Batal</button>
+                <button type="submit" class="btn-main">Masuk</button>
+            </div>
+        </form>
+        <div id="login-err" class="msg err hidden">Kata sandi salah.</div>
+    </section>
+
+    <!-- Dashboard Admin -->
+    <section id="view-admin" class="box hidden">
+        <h2>Panel Admin</h2>
+        <div class="grid-3">
+            <button type="button" class="tile" onclick="openAddMurid()">➕ Tambah Murid</button>
+            <button type="button" class="tile" onclick="openListMurid()">👥 Data Murid</button>
+            <button type="button" class="tile" onclick="openPengumuman()">📢 Pengumuman</button>
+            <button type="button" class="tile" onclick="openInfaqAdmin()">💰 Infaq & Kas</button>
+            <button type="button" class="tile" onclick="openPeringkatAdmin()">🏆 Peringkat</button>
+            <button type="button" class="tile" onclick="logout()">🚪 Keluar</button>
+        </div>
+    </section>
+
+    <!-- Tambah Murid -->
+    <section id="view-add-murid" class="box hidden">
+        <h2>Tambah Murid</h2>
+        <form id="add-murid-form">
+            <label for="murid-nama">Nama Murid</label>
+            <input type="text" id="murid-nama" placeholder="Nama lengkap" required>
+            <label for="murid-sandi">Sandi Murid</label>
+            <input type="text" id="murid-sandi" placeholder="Sandi masuk unik" required>
+            <div class="row-btn">
+                <button type="button" class="btn-sec" onclick="showView('view-admin')">Kembali</button>
+                <button type="submit" class="btn-main">Simpan</button>
+            </div>
+        </form>
+        <div id="add-murid-msg" class="msg hidden"></div>
+    </section>
+
+    <!-- Daftar Murid -->
+    <section id="view-list-murid" class="box hidden">
+        <h2>Data Murid</h2>
+        <input type="text" id="cari-murid" placeholder="Cari nama murid..." oninput="renderMuridList()">
+        <div id="murid-list" class="list"></div>
+        <button type="button" class="btn-full" onclick="showView('view-admin')">Kembali</button>
+    </section>
+
+    <!-- Edit Sandi Murid -->
+    <section id="view-edit-murid" class="box hidden">
+        <h2 id="edit-murid-title">Edit Sandi</h2>
+        <form id="edit-murid-form">
+            <input type="hidden" id="edit-murid-id">
+            <label for="edit-murid-pass">Sandi Baru</label>
+            <input type="text" id="edit-murid-pass" required>
+            <div class="row-btn">
+                <button type="button" class="btn-sec" onclick="openListMurid()">Batal</button>
+                <button type="submit" class="btn-main">Simpan</button>
+            </div>
+        </form>
+        <div id="edit-murid-msg" class="msg err hidden"></div>
+    </section>
+
+    <!-- Pengumuman -->
+    <section id="view-pengumuman" class="box hidden">
+        <h2>Pengumuman</h2>
+        <form id="pengumuman-form">
+            <label for="peng-teks">Teks Banner (Diam / Bergerak)</label>
+            <input type="text" id="peng-teks" placeholder="Kosongkan jika tidak ditampilkan">
+            <label for="peng-mode">Mode Banner</label>
+            <select id="peng-mode">
+                <option value="static">Diam</option>
+                <option value="marquee">Bergerak</option>
+            </select>
+            <label for="peng-judul">Judul Info Murid</label>
+            <input type="text" id="peng-judul" placeholder="Judul pengumuman di halaman murid">
+            <label for="peng-isi">Deskripsi Info Murid</label>
+            <textarea id="peng-isi" placeholder="Isi pengumuman untuk murid..."></textarea>
+            <div class="row-btn">
+                <button type="button" class="btn-sec" onclick="showView('view-admin')">Kembali</button>
+                <button type="submit" class="btn-main">Simpan</button>
+            </div>
+        </form>
+        <div id="peng-msg" class="msg hidden"></div>
+    </section>
+
+    <!-- Infaq & Rekap Keuangan Admin -->
+    <section id="view-infaq-admin" class="box hidden">
+        <h2>Rekapan Infaq & Keuangan</h2>
+        <div class="grid-2" style="margin-bottom:10px;">
+            <div>
+                <label for="infaq-murid">Pilih Murid</label>
+                <select id="infaq-murid" onchange="renderInfaqAdmin()"></select>
+            </div>
+            <div>
+                <label for="infaq-tahun">Tahun</label>
+                <div style="display:flex;gap:6px;">
+                    <select id="infaq-tahun" onchange="renderInfaqAdmin()" style="margin-bottom:0;"></select>
+                    <input type="number" id="infaq-tahun-baru" placeholder="2026" style="width:90px;margin-bottom:0;">
+                    <button type="button" class="btn-main" style="flex:none;" onclick="tambahTahunInfaq()">+ Tahun</button>
+                </div>
+            </div>
+        </div>
+        <div id="infaq-grid" class="grid-months"></div>
+        <button type="button" class="btn-main" style="width:100%;" onclick="simpanInfaqAdmin()">Simpan Infaq</button>
+
+        <hr style="margin:18px 0;border:none;border-top:1px solid #e2e8f0;">
+        <h3 style="font-size:1rem;margin-bottom:6px;">Ringkasan Keuangan</h3>
+        <div class="month-card" style="margin-bottom:10px;">
+            <strong>Tambah Pemasukan / Pengeluaran</strong>
+            <div class="grid-2" style="gap:10px;">
+                <div>
+                    <label for="keu-jenis">Jenis</label>
+                    <select id="keu-jenis" style="margin-bottom:8px;">
+                        <option value="masuk">Pemasukan</option>
+                        <option value="keluar">Pengeluaran</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="keu-nominal">Nominal (Rp)</label>
+                    <input type="number" id="keu-nominal" min="0" step="any" placeholder="Contoh: 50000" style="margin-bottom:8px;">
+                </div>
+            </div>
+            <label for="keu-ket">Keterangan</label>
+            <input type="text" id="keu-ket" placeholder="Contoh: Donasi kegiatan / Beli alat tulis" style="margin-bottom:8px;">
+            <button type="button" class="btn-main" style="width:100%;" onclick="tambahKeuangan()">+ Simpan Item</button>
+            <div id="keu-list" class="keu-entry-list"></div>
+        </div>
+
+        <div class="finance-summary-grid">
+            <div class="fin-card">
+                <div class="fin-label">Jumlah Infaq</div>
+                <div id="sum-infaq" class="fin-val">Rp 0</div>
+            </div>
+            <div class="fin-card">
+                <div class="fin-label">Pemasukan</div>
+                <div id="sum-pemasukan" class="fin-val">Rp 0</div>
+            </div>
+            <div class="fin-card">
+                <div class="fin-label">Pengeluaran</div>
+                <div id="sum-pengeluaran" class="fin-val">Rp 0</div>
+            </div>
+            <div class="fin-card total">
+                <div class="fin-label">Total Keseluruhan</div>
+                <div id="sum-total" class="fin-val">Rp 0</div>
+            </div>
+        </div>
+
+        <div id="infaq-msg" class="msg hidden"></div>
+        <button type="button" class="btn-full" onclick="showView('view-admin')">Kembali</button>
+    </section>
+
+    <!-- Dashboard Murid -->
+    <section id="view-murid" class="box hidden">
+        <h2 id="murid-salam">Area Murid</h2>
+        <div class="grid-murid">
+            <button type="button" class="tile" onclick="openMuridInfaqMenu()">💰 Rekapan Infaq Saya</button>
+            <button type="button" class="tile" onclick="openMuridPeringkatMenu()">🏆 Peringkat Murid</button>
+        </div>
+
+        <div id="murid-info-box" class="month-card hidden" style="margin-bottom:12px;">
+            <strong id="murid-info-judul"></strong>
+            <div id="murid-info-isi" style="font-size:0.9rem;white-space:pre-wrap;"></div>
+        </div>
+
+        <button type="button" class="btn-full" onclick="logout()">Keluar</button>
+    </section>
+
+    <!-- Peringkat Admin -->
+    <section id="view-peringkat-admin" class="box hidden">
+        <h2>Peringkat & Skor Murid</h2>
+        <div class="month-card" style="margin-bottom:14px;">
+            <strong>Tambah Catatan Skor Murid</strong>
+            <form id="skor-form">
+                <label for="skor-murid">Pilih Murid</label>
+                <select id="skor-murid" onchange="renderSkorRiwayatAdmin()"></select>
+                <div class="grid-2" style="gap:10px;">
+                    <div>
+                        <label for="skor-nilai">Perubahan Skor</label>
+                        <input type="number" id="skor-nilai" step="1" placeholder="Contoh: 10 atau -5" required>
+                    </div>
+                    <div>
+                        <label for="skor-ket">Keterangan</label>
+                        <input type="text" id="skor-ket" placeholder="Contoh: Setoran hafalan juz 30" required>
+                    </div>
+                </div>
+                <div class="row-btn">
+                    <button type="submit" class="btn-main">+ Tambah Skor</button>
+                </div>
+            </form>
+            <div id="skor-msg" class="msg hidden"></div>
+            <div style="margin-top:12px;">
+                <strong id="skor-riwayat-judul" style="font-size:0.82rem;color:#334155;">Riwayat Skor Murid</strong>
+                <div id="skor-riwayat-list" class="list" style="margin-top:6px;margin-bottom:0;"></div>
+            </div>
+        </div>
+        <div id="peringkat-admin-list" class="list"></div>
+        <button type="button" class="btn-full" onclick="showView('view-admin')">Kembali</button>
+    </section>
+
+    <!-- Menu Rekapan Infaq Saya (Murid) -->
+    <section id="view-murid-infaq" class="box hidden">
+        <h2>Rekapan Infaq Saya</h2>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+            <strong id="murid-infaq-nama">Murid</strong>
+            <select id="murid-tahun" onchange="renderMuridInfaq()" style="width:auto;margin-bottom:0;padding:6px 10px;"></select>
+        </div>
+        <div id="murid-infaq-list" class="grid-months" style="margin:0;"></div>
+        <button type="button" class="btn-full" onclick="showView('view-murid')">Kembali</button>
+    </section>
+    <!-- Peringkat Murid -->
+    <section id="view-murid-peringkat" class="box hidden">
+        <h2>Peringkat Murid</h2>
+        <div id="peringkat-murid-list" class="list"></div>
+
+        <hr style="margin:16px 0;border:none;border-top:1px solid #e2e8f0;">
+        <div class="month-card" style="margin-bottom:10px;">
+            <strong id="murid-skor-riwayat-judul">Riwayat Skor Saya</strong>
+            <div id="murid-skor-riwayat-list" class="list" style="margin-top:6px;margin-bottom:0;"></div>
+        </div>
+
+        <button type="button" class="btn-full" onclick="showView('view-murid')">Kembali</button>
+    </section>
+
+    <!-- Modal Peringatan / Konfirmasi Tindakan Admin -->
+    <div id="admin-alert-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
+        <div class="modal-card">
+            <div id="admin-modal-title" class="modal-title">Peringatan Perubahan</div>
+            <div id="admin-modal-desc" class="modal-desc"></div>
+            <div class="row-btn">
+                <button type="button" id="admin-modal-cancel" class="btn-sec">Batal</button>
+                <button type="button" id="admin-modal-confirm" class="btn-main">Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pemberitahuan Singkat Hasil Aksi -->
+    <div id="toast-notif" class="toast-bar hidden"></div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+
+   const firebaseConfig = {
+  apiKey: "AIzaSyC-O-dtKTbzHZGJ27Q7QVLmhruBOV6F3MY",
+  authDomain: "tpa-al-ikhlash-d46b4.firebaseapp.com",
+  projectId: "tpa-al-ikhlash-d46b4",
+  storageBucket: "tpa-al-ikhlash-d46b4.firebasestorage.app",
+  messagingSenderId: "427772685702",
+  appId: "1:427772685702:web:eeff41c97aa3d3ebf19007"
+};
+
+    const isFirebaseConfigured = Boolean(
+        firebaseConfig.apiKey &&
+        !firebaseConfig.apiKey.startsWith("ISI_") &&
+        firebaseConfig.databaseURL &&
+        !firebaseConfig.databaseURL.includes("ISI_PROJECT")
+    );
+
+    let db = null;
+    if (isFirebaseConfigured) {
+        const app = initializeApp(firebaseConfig);
+        db = getDatabase(app);
+    }
+
+    const mem = {};
+    const store = {
+        get(k) {
+            if (Object.prototype.hasOwnProperty.call(mem, k)) return mem[k];
+            try {
+                const v = window.localStorage.getItem(k);
+                if (v !== null) mem[k] = v;
+                return v;
+            } catch (_) {
+                return null;
+            }
+        },
+        set(k, v) {
+            const strVal = String(v);
+            mem[k] = strVal;
+            try { window.localStorage.setItem(k, strVal); } catch (_) {}
+            if (db) {
+                set(ref(db, "tpa_al_ikhlash/" + k), strVal).catch(() => {});
+            }
+        }
+    };
+
+    const KEY = {
+        ADMIN: 'tpa_s_admin',
+        MURID: 'tpa_s_murid',
+        PENG: 'tpa_s_peng',
+        INFAQ: 'tpa_s_infaq',
+        KEU: 'tpa_s_keu',
+        SKOR: 'tpa_s_skor'
+    };
+
+    const BULAN = [
+        'Januari','Februari','Maret','April','Mei','Juni',
+        'Juli','Agustus','September','Oktober','November','Desember'
+    ];
+
+    function getAdminPass() { return store.get(KEY.ADMIN) || 'admin123'; }
+    function getMuridList() {
+        const raw = store.get(KEY.MURID);
+        return raw ? JSON.parse(raw) : [{ id: '1', nama: 'Contoh Murid', sandi: 'murid123' }];
+    }
+    function saveMuridList(list) { store.set(KEY.MURID, JSON.stringify(list)); }
+    function getPeng() {
+        const raw = store.get(KEY.PENG);
+        return raw ? JSON.parse(raw) : { teks: '', mode: 'static', judul: '', isi: '' };
+    }
+    function savePeng(obj) { store.set(KEY.PENG, JSON.stringify(obj)); }
+    function getInfaqAll() { const raw = store.get(KEY.INFAQ); return raw ? JSON.parse(raw) : {}; }
+    function saveInfaqAll(obj) { store.set(KEY.INFAQ, JSON.stringify(obj)); }
+    function getKeuList() {
+        const raw = store.get(KEY.KEU);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+            return parsed.map(item => ({
+                id: item.id || String(Math.random()),
+                jenis: item.jenis === 'keluar' ? 'keluar' : 'masuk',
+                nominal: Number(item.nominal) || 0,
+                ket: item.ket || 'Tanpa keterangan'
+            }));
+        }
+        const migrated = [];
+        if (Number(parsed.pemasukan) > 0) {
+            migrated.push({ id: 'legacy_masuk', jenis: 'masuk', nominal: Number(parsed.pemasukan), ket: 'Pemasukan awal' });
+        }
+        if (Number(parsed.pengeluaran) > 0) {
+            migrated.push({ id: 'legacy_keluar', jenis: 'keluar', nominal: Number(parsed.pengeluaran), ket: 'Pengeluaran awal' });
+        }
+        return migrated;
+    }
+    function saveKeuList(arr) {
+        store.set(KEY.KEU, JSON.stringify(arr));
+    }
+    function getSkorAll() { const raw = store.get(KEY.SKOR); return raw ? JSON.parse(raw) : {}; }
+    function saveSkorAll(obj) { store.set(KEY.SKOR, JSON.stringify(obj)); }
+
+    function tickClock() {
+        const d = new Date();
+        document.getElementById('clock').textContent = d.toLocaleTimeString('id-ID', { hour12: false });
+        document.getElementById('date').textContent = d.toLocaleDateString('id-ID', {
+            weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+        });
+    }
+    setInterval(tickClock, 1000);
+    tickClock();
+
+    function renderBanner() {
+        const p = getPeng();
+        const el = document.getElementById('banner');
+        if (!p.teks || !p.teks.trim()) {
+            el.classList.add('hidden');
+            el.innerHTML = '';
+            return;
+        }
+        el.classList.remove('hidden');
+        if (p.mode === 'marquee') {
+            el.innerHTML = '<span class="marquee-text"></span>';
+            el.querySelector('.marquee-text').textContent = p.teks;
+        } else {
+            el.textContent = p.teks;
+        }
+    }
+    renderBanner();
+
+    let roleAktif = '';
+    let muridAktif = null;
+
+    const ALL_VIEWS = [
+        'view-home','view-login','view-admin','view-add-murid',
+        'view-list-murid','view-edit-murid','view-pengumuman',
+        'view-infaq-admin','view-peringkat-admin','view-murid','view-murid-infaq','view-murid-peringkat'
+    ];
+
+    function showView(id) {
+        ALL_VIEWS.forEach(v => document.getElementById(v).classList.add('hidden'));
+        document.getElementById(id).classList.remove('hidden');
+    }
+
+    function isVisible(id) {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains('hidden');
+    }
+
+    function openLogin(role) {
+        roleAktif = role;
+        document.getElementById('login-title').textContent = role === 'admin' ? 'Masuk Admin' : 'Masuk Murid';
+        document.getElementById('login-pass').value = '';
+        document.getElementById('login-err').classList.add('hidden');
+        showView('view-login');
+        document.getElementById('login-pass').focus();
+    }
+
+    document.getElementById('login-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const sandi = document.getElementById('login-pass').value.trim();
+        if (roleAktif === 'admin') {
+            if (sandi === getAdminPass()) {
+                showView('view-admin');
+            } else {
+                document.getElementById('login-err').classList.remove('hidden');
+            }
+        } else if (roleAktif === 'murid') {
+            const ketemu = getMuridList().find(m => m.sandi === sandi);
+            if (ketemu) {
+                muridAktif = ketemu;
+                renderMuridDashboard();
+                showView('view-murid');
+            } else {
+                document.getElementById('login-err').classList.remove('hidden');
+            }
+        }
+    });
+
+    function logout() {
+        roleAktif = '';
+        muridAktif = null;
+        showView('view-home');
+    }
+
+    let pendingAdminConfirm = null;
+    let toastTimer = null;
+
+    function tampilkanPemberitahuan(teks) {
+        const el = document.getElementById('toast-notif');
+        if (!el) return;
+        el.textContent = teks;
+        el.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+            el.classList.add('hidden');
+        }, 2600);
+    }
+
+    function mintaPeringatanAdmin(judul, pesan, onConfirm, isDestructive = false) {
+        const modal = document.getElementById('admin-alert-modal');
+        const titleEl = document.getElementById('admin-modal-title');
+        const descEl = document.getElementById('admin-modal-desc');
+        const confirmBtn = document.getElementById('admin-modal-confirm');
+
+        titleEl.textContent = judul || 'Peringatan Perubahan';
+        descEl.textContent = pesan || 'Apakah Anda yakin ingin melanjutkan perubahan data ini?';
+        confirmBtn.style.background = isDestructive ? '#be123c' : '#0f766e';
+        confirmBtn.textContent = isDestructive ? 'Ya, Hapus' : 'Ya, Simpan';
+
+        pendingAdminConfirm = onConfirm;
+        modal.classList.remove('hidden');
+    }
+
+    function tutupPeringatanAdmin() {
+        pendingAdminConfirm = null;
+        document.getElementById('admin-alert-modal').classList.add('hidden');
+    }
+
+    document.getElementById('admin-modal-cancel').addEventListener('click', tutupPeringatanAdmin);
+    document.getElementById('admin-modal-confirm').addEventListener('click', function() {
+        const fn = pendingAdminConfirm;
+        tutupPeringatanAdmin();
+        if (typeof fn === 'function') fn();
+    });
+    document.getElementById('admin-alert-modal').addEventListener('click', function(e) {
+        if (e.target === this) tutupPeringatanAdmin();
+    });
+
+    function openAddMurid() {
+        document.getElementById('add-murid-form').reset();
+        document.getElementById('add-murid-msg').textContent = '';
+        showView('view-add-murid');
+    }
+
+    document.getElementById('add-murid-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const formEl = this;
+        const nama = document.getElementById('murid-nama').value.trim();
+        const sandi = document.getElementById('murid-sandi').value.trim();
+        const msg = document.getElementById('add-murid-msg');
+        const list = getMuridList();
+        if (list.some(m => m.sandi === sandi)) {
+            msg.textContent = 'Sandi sudah dipakai murid lain.';
+            msg.className = 'msg err';
+            msg.classList.remove('hidden');
+            return;
+        }
+        mintaPeringatanAdmin(
+            'Konfirmasi Tambah Murid',
+            `Anda akan menambahkan murid baru:
+Nama: ${nama}
+Sandi: ${sandi}`,
+            () => {
+                const latest = getMuridList();
+                latest.push({ id: String(Date.now()), nama, sandi });
+                saveMuridList(latest);
+                formEl.reset();
+                msg.textContent = 'Murid tersimpan.';
+                msg.className = 'msg';
+                msg.classList.remove('hidden');
+                tampilkanPemberitahuan(`Pemberitahuan: Murid "${nama}" berhasil ditambahkan.`);
+            },
+            false
+        );
+    });
+
+    function openListMurid() {
+        document.getElementById('cari-murid').value = '';
+        renderMuridList();
+        showView('view-list-murid');
+    }
+
+    function renderMuridList() {
+        const q = document.getElementById('cari-murid').value.trim().toLowerCase();
+        const box = document.getElementById('murid-list');
+        box.innerHTML = '';
+        const items = getMuridList().filter(m => m.nama.toLowerCase().includes(q));
+        if (!items.length) {
+            box.innerHTML = '<div class="item">Belum ada data murid.</div>';
+            return;
+        }
+        items.forEach(m => {
+            const row = document.createElement('div');
+            row.className = 'item';
+
+            const info = document.createElement('div');
+            const nameEl = document.createElement('strong');
+            nameEl.textContent = m.nama;
+            const passWrap = document.createElement('div');
+            passWrap.style.fontSize = '0.8rem';
+            passWrap.style.color = '#64748b';
+            passWrap.textContent = 'Sandi: ';
+            const passSpan = document.createElement('span');
+            passSpan.textContent = m.sandi;
+            passWrap.appendChild(passSpan);
+            info.appendChild(nameEl);
+            info.appendChild(passWrap);
+
+            const actions = document.createElement('div');
+            actions.style.display = 'flex';
+            actions.style.gap = '6px';
+            actions.style.alignItems = 'center';
+
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'btn-main';
+            editBtn.style.flex = 'none';
+            editBtn.textContent = 'Edit Sandi';
+            editBtn.onclick = () => openEditMurid(m.id);
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'btn-del-mini';
+            delBtn.style.padding = '8px 10px';
+            delBtn.style.fontSize = '0.82rem';
+            delBtn.style.borderRadius = '10px';
+            delBtn.textContent = 'Hapus';
+            delBtn.onclick = () => hapusMurid(m.id);
+
+            actions.appendChild(editBtn);
+            actions.appendChild(delBtn);
+
+            row.appendChild(info);
+            row.appendChild(actions);
+            box.appendChild(row);
+        });
+    }
+
+    function hapusMurid(id) {
+        const target = getMuridList().find(m => m.id === id);
+        if (!target) return;
+        mintaPeringatanAdmin(
+            'Peringatan Hapus Murid',
+            `Menghapus murid "${target.nama}" juga akan menghapus data infaq dan riwayat skor terkait. Lanjutkan?`,
+            () => {
+                const updatedMurid = getMuridList().filter(m => m.id !== id);
+                saveMuridList(updatedMurid);
+
+                const infaqAll = getInfaqAll();
+                if (Object.prototype.hasOwnProperty.call(infaqAll, id)) {
+                    delete infaqAll[id];
+                    saveInfaqAll(infaqAll);
+                }
+
+                const skorAll = getSkorAll();
+                if (Object.prototype.hasOwnProperty.call(skorAll, id)) {
+                    delete skorAll[id];
+                    saveSkorAll(skorAll);
+                }
+
+                tampilkanPemberitahuan(`Pemberitahuan: Murid "${target.nama}" telah dihapus.`);
+
+                if (muridAktif && muridAktif.id === id) {
+                    muridAktif = null;
+                    if (isVisible('view-murid') || isVisible('view-murid-infaq') || isVisible('view-murid-peringkat')) {
+                        showView('view-home');
+                        return;
+                    }
+                }
+
+                renderMuridList();
+            },
+            true
+        );
+    }
+
+    function openEditMurid(id) {
+        const m = getMuridList().find(x => x.id === id);
+        if (!m) return;
+        document.getElementById('edit-murid-id').value = m.id;
+        document.getElementById('edit-murid-title').textContent = 'Edit Sandi - ' + m.nama;
+        document.getElementById('edit-murid-pass').value = m.sandi;
+        document.getElementById('edit-murid-msg').classList.add('hidden');
+        showView('view-edit-murid');
+    }
+
+    document.getElementById('edit-murid-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const id = document.getElementById('edit-murid-id').value;
+        const baru = document.getElementById('edit-murid-pass').value.trim();
+        const list = getMuridList();
+        const target = list.find(m => m.id === id);
+        if (!target) return;
+        if (list.some(m => m.id !== id && m.sandi === baru)) {
+            const err = document.getElementById('edit-murid-msg');
+            err.textContent = 'Sandi sudah dipakai murid lain.';
+            err.classList.remove('hidden');
+            return;
+        }
+        mintaPeringatanAdmin(
+            'Konfirmasi Edit Sandi',
+            `Ubah kata sandi untuk murid "${target.nama}" menjadi "${baru}"?`,
+            () => {
+                const latest = getMuridList();
+                const idx = latest.findIndex(m => m.id === id);
+                if (idx !== -1) {
+                    latest[idx].sandi = baru;
+                    saveMuridList(latest);
+                }
+                tampilkanPemberitahuan(`Pemberitahuan: Sandi "${target.nama}" diperbarui.`);
+                openListMurid();
+            },
+            false
+        );
+    });
+
+    function openPengumuman() {
+        const p = getPeng();
+        document.getElementById('peng-teks').value = p.teks || '';
+        document.getElementById('peng-mode').value = p.mode || 'static';
+        document.getElementById('peng-judul').value = p.judul || '';
+        document.getElementById('peng-isi').value = p.isi || '';
+        document.getElementById('peng-msg').textContent = '';
+        showView('view-pengumuman');
+    }
+
+    document.getElementById('pengumuman-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const payload = {
+            teks: document.getElementById('peng-teks').value.trim(),
+            mode: document.getElementById('peng-mode').value,
+            judul: document.getElementById('peng-judul').value.trim(),
+            isi: document.getElementById('peng-isi').value.trim()
+        };
+        mintaPeringatanAdmin(
+            'Konfirmasi Pengumuman',
+            'Simpan dan tampilkan perubahan pengumuman ini kepada pengguna?',
+            () => {
+                savePeng(payload);
+                renderBanner();
+                const msg = document.getElementById('peng-msg');
+                msg.textContent = 'Pengumuman disimpan.';
+                msg.classList.remove('hidden');
+                tampilkanPemberitahuan('Pemberitahuan: Pengumuman berhasil diperbarui.');
+            },
+            false
+        );
+    });
+
+    function parseNominalFromCatatan(catatan) {
+        if (!catatan) return 0;
+        const cleaned = String(catatan).replace(/[^0-9.,-]/g, '');
+        if (!cleaned) return 0;
+        const normalized = cleaned.replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.');
+        const num = Number(normalized);
+        return isNaN(num) ? 0 : num;
+    }
+
+    function hitungTotalInfaq() {
+        const all = getInfaqAll();
+        let total = 0;
+        Object.keys(all).forEach(mid => {
+            const thnMap = all[mid] || {};
+            Object.keys(thnMap).forEach(thn => {
+                const bulanMap = thnMap[thn] || {};
+                Object.keys(bulanMap).forEach(b => {
+                    const entry = bulanMap[b];
+                    if (entry && typeof entry === 'object') {
+                        total += parseNominalFromCatatan(entry.catatan);
+                    }
+                });
+            });
+        });
+        return total;
+    }
+
+    function formatRupiah(val) {
+        const n = Number(val) || 0;
+        return (n < 0 ? '-Rp ' : 'Rp ') + Math.abs(n).toLocaleString('id-ID');
+    }
+
+    function renderKeuList() {
+        const box = document.getElementById('keu-list');
+        if (!box) return;
+        const arr = getKeuList();
+        box.innerHTML = '';
+        if (!arr.length) {
+            box.innerHTML = '<div class="keu-entry-item"><span style="color:#64748b;">Belum ada catatan pemasukan atau pengeluaran.</span></div>';
+            return;
+        }
+        arr.forEach(item => {
+            const row = document.createElement('div');
+            row.className = 'keu-entry-item';
+
+            const left = document.createElement('div');
+            const badge = document.createElement('span');
+            badge.className = 'keu-badge ' + (item.jenis === 'keluar' ? 'keluar' : 'masuk');
+            badge.textContent = item.jenis === 'keluar' ? 'Pengeluaran' : 'Pemasukan';
+            const ketEl = document.createElement('strong');
+            ketEl.textContent = item.ket || 'Tanpa keterangan';
+            left.appendChild(badge);
+            left.appendChild(ketEl);
+
+            const right = document.createElement('div');
+            right.style.display = 'flex';
+            right.style.alignItems = 'center';
+            right.style.gap = '8px';
+
+            const nomEl = document.createElement('span');
+            nomEl.style.fontWeight = '800';
+            nomEl.style.color = item.jenis === 'keluar' ? '#be123c' : '#0f766e';
+            nomEl.textContent = (item.jenis === 'keluar' ? '- ' : '+ ') + formatRupiah(item.nominal);
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'btn-del-mini';
+            delBtn.textContent = 'Hapus';
+            delBtn.onclick = () => hapusKeuangan(item.id);
+
+            right.appendChild(nomEl);
+            right.appendChild(delBtn);
+
+            row.appendChild(left);
+            row.appendChild(right);
+            box.appendChild(row);
+        });
+    }
+
+    function renderRingkasanKeuangan() {
+        const jumlahInfaq = hitungTotalInfaq();
+        const arr = getKeuList();
+        let pemasukan = 0;
+        let pengeluaran = 0;
+        arr.forEach(item => {
+            if (item.jenis === 'keluar') pengeluaran += Number(item.nominal) || 0;
+            else pemasukan += Number(item.nominal) || 0;
+        });
+        const totalKeseluruhan = jumlahInfaq + pemasukan - pengeluaran;
+
+        document.getElementById('sum-infaq').textContent = formatRupiah(jumlahInfaq);
+        document.getElementById('sum-pemasukan').textContent = formatRupiah(pemasukan);
+        document.getElementById('sum-pengeluaran').textContent = formatRupiah(pengeluaran);
+        document.getElementById('sum-total').textContent = formatRupiah(totalKeseluruhan);
+        renderKeuList();
+    }
+
+    function tambahKeuangan() {
+        const jenis = document.getElementById('keu-jenis').value;
+        const nominal = Number(document.getElementById('keu-nominal').value);
+        const ket = document.getElementById('keu-ket').value.trim();
+        if (!nominal || nominal <= 0 || !ket) {
+            tampilkanPemberitahuan('Peringatan: Isi jenis, nominal (> 0), dan keterangan keuangan.');
+            return;
+        }
+        const labelJenis = jenis === 'keluar' ? 'Pengeluaran' : 'Pemasukan';
+        mintaPeringatanAdmin(
+            `Konfirmasi ${labelJenis}`,
+            `Simpan catatan ${labelJenis.toLowerCase()} sebesar ${formatRupiah(nominal)} (${ket})?`,
+            () => {
+                const arr = getKeuList();
+                arr.unshift({
+                    id: String(Date.now()) + '_' + Math.random().toString(36).slice(2, 6),
+                    jenis: jenis === 'keluar' ? 'keluar' : 'masuk',
+                    nominal,
+                    ket
+                });
+                saveKeuList(arr);
+                document.getElementById('keu-nominal').value = '';
+                document.getElementById('keu-ket').value = '';
+                renderRingkasanKeuangan();
+                const msg = document.getElementById('infaq-msg');
+                msg.textContent = 'Catatan keuangan tersimpan.';
+                msg.className = 'msg';
+                msg.classList.remove('hidden');
+                tampilkanPemberitahuan(`Pemberitahuan: ${labelJenis} (${ket}) tersimpan.`);
+            },
+            false
+        );
+    }
+
+    function hapusKeuangan(id) {
+        const item = getKeuList().find(x => x.id === id);
+        if (!item) return;
+        mintaPeringatanAdmin(
+            'Peringatan Hapus Keuangan',
+            `Hapus catatan "${item.ket || 'Tanpa keterangan'}" (${formatRupiah(item.nominal)})?`,
+            () => {
+                const arr = getKeuList().filter(x => x.id !== id);
+                saveKeuList(arr);
+                renderRingkasanKeuangan();
+                tampilkanPemberitahuan('Pemberitahuan: Catatan keuangan dihapus.');
+            },
+            true
+        );
+    }
+
+    function openInfaqAdmin() {
+        const selMurid = document.getElementById('infaq-murid');
+        selMurid.innerHTML = '';
+        getMuridList().forEach(m => {
+            const opt = document.createElement('option');
+            opt.value = m.id;
+            opt.textContent = m.nama;
+            selMurid.appendChild(opt);
+        });
+        document.getElementById('keu-nominal').value = '';
+        document.getElementById('keu-ket').value = '';
+        refreshTahunInfaqSelect();
+        renderRingkasanKeuangan();
+        document.getElementById('infaq-msg').textContent = '';
+        document.getElementById('infaq-msg').classList.add('hidden');
+        showView('view-infaq-admin');
+    }
+
+    function refreshTahunInfaqSelect() {
+        const mid = document.getElementById('infaq-murid').value;
+        const all = getInfaqAll();
+        const thnList = Object.keys(all[mid] || {}).sort();
+        if (!thnList.length) thnList.push(String(new Date().getFullYear()));
+        const selThn = document.getElementById('infaq-tahun');
+        selThn.innerHTML = '';
+        thnList.forEach(t => {
+            const opt = document.createElement('option');
+            opt.value = t;
+            opt.textContent = t;
+            selThn.appendChild(opt);
+        });
+        renderInfaqAdmin();
+    }
+
+    function tambahTahunInfaq() {
+        const mid = document.getElementById('infaq-murid').value;
+        const thn = document.getElementById('infaq-tahun-baru').value.trim();
+        if (!mid || !thn) return;
+        mintaPeringatanAdmin(
+            'Konfirmasi Tahun Infaq',
+            `Tambahkan tahun rekapan infaq "${thn}"?`,
+            () => {
+                const all = getInfaqAll();
+                if (!all[mid]) all[mid] = {};
+                if (!all[mid][thn]) all[mid][thn] = {};
+                saveInfaqAll(all);
+                document.getElementById('infaq-tahun-baru').value = '';
+                refreshTahunInfaqSelect();
+                document.getElementById('infaq-tahun').value = thn;
+                renderInfaqAdmin();
+                tampilkanPemberitahuan(`Pemberitahuan: Tahun infaq ${thn} ditambahkan.`);
+            },
+            false
+        );
+    }
+
+    function renderInfaqAdmin() {
+        const mid = document.getElementById('infaq-murid').value;
+        const thn = document.getElementById('infaq-tahun').value;
+        const dataThn = (getInfaqAll()[mid] && getInfaqAll()[mid][thn]) || {};
+        const grid = document.getElementById('infaq-grid');
+        grid.innerHTML = '';
+        BULAN.forEach((b, i) => {
+            const key = String(i + 1);
+            const entry = dataThn[key] || { catatan: '' };
+            const card = document.createElement('div');
+            card.className = 'month-card';
+            card.innerHTML = `<strong>${b}</strong><input type="text" placeholder="Catatan / nominal">`;
+            card.querySelector('input').value = entry.catatan || '';
+            card.dataset.bulan = key;
+            grid.appendChild(card);
+        });
+    }
+
+    function simpanInfaqAdmin() {
+        const selMurid = document.getElementById('infaq-murid');
+        const mid = selMurid.value;
+        const namaMurid = selMurid.options[selMurid.selectedIndex] ? selMurid.options[selMurid.selectedIndex].textContent : '';
+        const thn = document.getElementById('infaq-tahun').value;
+        if (!mid || !thn) return;
+        const map = {};
+        document.querySelectorAll('#infaq-grid .month-card').forEach(card => {
+            map[card.dataset.bulan] = {
+                catatan: card.querySelector('input').value.trim()
+            };
+        });
+        mintaPeringatanAdmin(
+            'Konfirmasi Simpan Infaq',
+            `Simpan perubahan rekapan infaq ${namaMurid} untuk tahun ${thn}?`,
+            () => {
+                const all = getInfaqAll();
+                if (!all[mid]) all[mid] = {};
+                all[mid][thn] = map;
+                saveInfaqAll(all);
+                renderRingkasanKeuangan();
+                const msg = document.getElementById('infaq-msg');
+                msg.textContent = 'Rekapan infaq tersimpan.';
+                msg.className = 'msg';
+                msg.classList.remove('hidden');
+                tampilkanPemberitahuan(`Pemberitahuan: Infaq ${namaMurid} (${thn}) tersimpan.`);
+            },
+            false
+        );
+    }
+
+    function openMuridInfaqMenu() {
+        if (!muridAktif) return;
+        document.getElementById('murid-infaq-nama').textContent = muridAktif.nama;
+        const thnMap = getInfaqAll()[muridAktif.id] || {};
+        const thnKeys = Object.keys(thnMap).sort();
+        if (!thnKeys.length) thnKeys.push(String(new Date().getFullYear()));
+        const selThn = document.getElementById('murid-tahun');
+        selThn.innerHTML = '';
+        thnKeys.forEach(t => {
+            const opt = document.createElement('option');
+            opt.value = t;
+            opt.textContent = t;
+            selThn.appendChild(opt);
+        });
+        renderMuridInfaq();
+        showView('view-murid-infaq');
+    }
+
+    function renderMuridDashboard() {
+        if (!muridAktif) return;
+        document.getElementById('murid-salam').textContent = 'Ahlan, ' + muridAktif.nama;
+        const p = getPeng();
+        const infoBox = document.getElementById('murid-info-box');
+        const judul = (p.judul || '').trim();
+        const isi = (p.isi || '').trim();
+        if (!judul && !isi) {
+            infoBox.classList.add('hidden');
+            document.getElementById('murid-info-judul').textContent = '';
+            document.getElementById('murid-info-isi').textContent = '';
+        } else {
+            infoBox.classList.remove('hidden');
+            document.getElementById('murid-info-judul').textContent = judul || 'Pengumuman';
+            document.getElementById('murid-info-isi').textContent = isi;
+        }
+    }
+
+    function renderMuridInfaq() {
+        if (!muridAktif) return;
+        const thn = document.getElementById('murid-tahun').value;
+        const dataThn = (getInfaqAll()[muridAktif.id] && getInfaqAll()[muridAktif.id][thn]) || {};
+        const box = document.getElementById('murid-infaq-list');
+        box.innerHTML = '';
+        BULAN.forEach((b, i) => {
+            const e = dataThn[String(i + 1)] || { catatan: '-' };
+            const card = document.createElement('div');
+            card.className = 'month-card';
+            card.innerHTML = `<strong></strong><div style="font-size:0.82rem;"></div>`;
+            card.querySelector('strong').textContent = b;
+            card.querySelector('div').textContent = e.catatan || '-';
+            box.appendChild(card);
+        });
+    }
+
+    function normalizeSkorLogs(rawEntry) {
+        if (Array.isArray(rawEntry)) {
+            return rawEntry.map(item => ({
+                id: item.id || String(Math.random()),
+                skor: Number(item.skor) || 0,
+                ket: item.ket || '',
+                waktu: item.waktu || ''
+            }));
+        }
+        if (rawEntry && typeof rawEntry === 'object' && (Number(rawEntry.skor) || rawEntry.ket)) {
+            return [{
+                id: 'legacy',
+                skor: Number(rawEntry.skor) || 0,
+                ket: rawEntry.ket || 'Skor awal',
+                waktu: ''
+            }];
+        }
+        return [];
+    }
+
+    function getMuridSkorSummary(mid) {
+        const logs = normalizeSkorLogs(getSkorAll()[mid]);
+        const total = logs.reduce((acc, item) => acc + (Number(item.skor) || 0), 0);
+        const latest = logs.length ? logs[logs.length - 1] : null;
+        return {
+            total,
+            count: logs.length,
+            latestKet: latest ? (latest.ket || 'Tanpa keterangan') : 'Belum ada catatan skor',
+            logs
+        };
+    }
+
+    function getSortedPeringkat() {
+        return getMuridList()
+            .map(m => {
+                const s = getMuridSkorSummary(m.id);
+                return {
+                    id: m.id,
+                    nama: m.nama,
+                    skor: s.total,
+                    count: s.count,
+                    ket: s.latestKet
+                };
+            })
+            .sort((a, b) => {
+                if (b.skor !== a.skor) return b.skor - a.skor;
+                return a.nama.localeCompare(b.nama, 'id');
+            });
+    }
+
+    function buildPeringkatList(containerId, highlightId) {
+        const box = document.getElementById(containerId);
+        box.innerHTML = '';
+        const list = getSortedPeringkat();
+        if (!list.length) {
+            box.innerHTML = '<div class="item">Belum ada data murid.</div>';
+            return;
+        }
+        list.forEach((item, idx) => {
+            const pos = idx + 1;
+            const card = document.createElement('div');
+            card.className = 'rank-card';
+            if (highlightId && item.id === highlightId) {
+                card.style.borderColor = '#0f766e';
+                card.style.background = '#f0fdfa';
+            }
+            const left = document.createElement('div');
+            left.className = 'rank-left';
+            const badge = document.createElement('div');
+            badge.className = 'rank-pos' + (pos === 1 ? ' top1' : pos === 2 ? ' top2' : pos === 3 ? ' top3' : '');
+            badge.textContent = '#' + pos;
+
+            const info = document.createElement('div');
+            const nameEl = document.createElement('strong');
+            nameEl.textContent = item.nama + (highlightId && item.id === highlightId ? ' (Saya)' : '');
+            const subEl = document.createElement('div');
+            subEl.style.fontSize = '0.8rem';
+            subEl.style.color = '#64748b';
+            subEl.textContent = item.count > 0
+                ? `${item.count}x input · Terakhir: ${item.ket}`
+                : 'Belum ada catatan skor';
+            info.appendChild(nameEl);
+            info.appendChild(subEl);
+
+            left.appendChild(badge);
+            left.appendChild(info);
+
+            const scoreEl = document.createElement('div');
+            scoreEl.className = 'rank-score';
+            scoreEl.textContent = item.skor.toLocaleString('id-ID') + ' pts';
+
+            card.appendChild(left);
+            card.appendChild(scoreEl);
+            box.appendChild(card);
+        });
+    }
+
+    function renderSkorRiwayatAdmin() {
+        const sel = document.getElementById('skor-murid');
+        const mid = sel.value;
+        const namaMurid = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : '';
+        const s = getMuridSkorSummary(mid);
+        document.getElementById('skor-riwayat-judul').textContent =
+            `Riwayat Skor ${namaMurid} (Total: ${s.total.toLocaleString('id-ID')} pts)`;
+
+        const box = document.getElementById('skor-riwayat-list');
+        box.innerHTML = '';
+        if (!s.logs.length) {
+            box.innerHTML = '<div class="score-log-item"><span style="color:#64748b;">Belum ada input skor untuk murid ini.</span></div>';
+            return;
+        }
+
+        [...s.logs].reverse().forEach(item => {
+            const row = document.createElement('div');
+            row.className = 'score-log-item';
+
+            const left = document.createElement('div');
+            const ketEl = document.createElement('div');
+            ketEl.style.fontWeight = '600';
+            ketEl.textContent = item.ket || 'Tanpa keterangan';
+            left.appendChild(ketEl);
+            if (item.waktu) {
+                const timeEl = document.createElement('div');
+                timeEl.style.fontSize = '0.75rem';
+                timeEl.style.color = '#64748b';
+                timeEl.textContent = item.waktu;
+                left.appendChild(timeEl);
+            }
+
+            const right = document.createElement('div');
+            right.style.display = 'flex';
+            right.style.alignItems = 'center';
+            right.style.gap = '8px';
+
+            const pts = document.createElement('span');
+            const val = Number(item.skor) || 0;
+            pts.className = 'score-log-pts ' + (val >= 0 ? 'plus' : 'minus');
+            pts.textContent = (val > 0 ? '+' : '') + val.toLocaleString('id-ID') + ' pts';
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'btn-del-mini';
+            delBtn.textContent = 'Hapus';
+            delBtn.onclick = () => hapusRiwayatSkor(mid, item.id);
+
+            right.appendChild(pts);
+            right.appendChild(delBtn);
+
+            row.appendChild(left);
+            row.appendChild(right);
+            box.appendChild(row);
+        });
+    }
+
+    function hapusRiwayatSkor(mid, logId) {
+        const logs = normalizeSkorLogs(getSkorAll()[mid]);
+        const targetLog = logs.find(x => x.id === logId);
+        if (!targetLog) return;
+        mintaPeringatanAdmin(
+            'Peringatan Hapus Skor',
+            `Hapus catatan skor "${targetLog.ket || 'Tanpa keterangan'}" (${targetLog.skor > 0 ? '+' : ''}${targetLog.skor} pts)?`,
+            () => {
+                const all = getSkorAll();
+                all[mid] = normalizeSkorLogs(all[mid]).filter(x => x.id !== logId);
+                saveSkorAll(all);
+                renderSkorRiwayatAdmin();
+                buildPeringkatList('peringkat-admin-list', '');
+                tampilkanPemberitahuan('Pemberitahuan: Catatan skor dihapus.');
+            },
+            true
+        );
+    }
+
+    function openPeringkatAdmin() {
+        const sel = document.getElementById('skor-murid');
+        sel.innerHTML = '';
+        getMuridList().forEach(m => {
+            const opt = document.createElement('option');
+            opt.value = m.id;
+            opt.textContent = m.nama;
+            sel.appendChild(opt);
+        });
+        document.getElementById('skor-nilai').value = '';
+        document.getElementById('skor-ket').value = '';
+        document.getElementById('skor-msg').classList.add('hidden');
+        document.getElementById('skor-msg').textContent = '';
+        renderSkorRiwayatAdmin();
+        buildPeringkatList('peringkat-admin-list', '');
+        showView('view-peringkat-admin');
+    }
+
+    document.getElementById('skor-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const sel = document.getElementById('skor-murid');
+        const mid = sel.value;
+        if (!mid) return;
+        const namaMurid = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : '';
+        const nilai = Number(document.getElementById('skor-nilai').value);
+        if (isNaN(nilai) || nilai === 0) return;
+        const ket = document.getElementById('skor-ket').value.trim();
+        const labelSkor = (nilai > 0 ? '+' : '') + nilai + ' pts';
+
+        mintaPeringatanAdmin(
+            'Konfirmasi Perubahan Skor',
+            `Tambahkan ${labelSkor} untuk ${namaMurid}
+Keterangan: ${ket || 'Tanpa keterangan'}?`,
+            () => {
+                const waktu = new Date().toLocaleString('id-ID', {
+                    day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                });
+                const all = getSkorAll();
+                const logs = normalizeSkorLogs(all[mid]);
+                logs.push({
+                    id: String(Date.now()) + '_' + Math.random().toString(36).slice(2, 6),
+                    skor: nilai,
+                    ket: ket || 'Tanpa keterangan',
+                    waktu
+                });
+                all[mid] = logs;
+                saveSkorAll(all);
+
+                document.getElementById('skor-nilai').value = '';
+                document.getElementById('skor-ket').value = '';
+                renderSkorRiwayatAdmin();
+                buildPeringkatList('peringkat-admin-list', '');
+
+                const msg = document.getElementById('skor-msg');
+                msg.textContent = 'Catatan skor ditambahkan.';
+                msg.className = 'msg';
+                msg.classList.remove('hidden');
+                tampilkanPemberitahuan(`Pemberitahuan: Skor ${namaMurid} (${labelSkor}) tersimpan.`);
+            },
+            false
+        );
+    });
+
+    function renderMuridSkorRiwayat() {
+        if (!muridAktif) return;
+        const s = getMuridSkorSummary(muridAktif.id);
+        document.getElementById('murid-skor-riwayat-judul').textContent =
+            `Riwayat Skor ${muridAktif.nama} (Total: ${s.total.toLocaleString('id-ID')} pts)`;
+
+        const box = document.getElementById('murid-skor-riwayat-list');
+        box.innerHTML = '';
+        if (!s.logs.length) {
+            box.innerHTML = '<div class="score-log-item"><span style="color:#64748b;">Belum ada riwayat skor.</span></div>';
+            return;
+        }
+
+        [...s.logs].reverse().forEach(item => {
+            const row = document.createElement('div');
+            row.className = 'score-log-item';
+
+            const left = document.createElement('div');
+            const ketEl = document.createElement('div');
+            ketEl.style.fontWeight = '600';
+            ketEl.textContent = item.ket || 'Tanpa keterangan';
+            left.appendChild(ketEl);
+            if (item.waktu) {
+                const timeEl = document.createElement('div');
+                timeEl.style.fontSize = '0.75rem';
+                timeEl.style.color = '#64748b';
+                timeEl.textContent = item.waktu;
+                left.appendChild(timeEl);
+            }
+
+            const pts = document.createElement('span');
+            const val = Number(item.skor) || 0;
+            pts.className = 'score-log-pts ' + (val >= 0 ? 'plus' : 'minus');
+            pts.textContent = (val > 0 ? '+' : '') + val.toLocaleString('id-ID') + ' pts';
+
+            row.appendChild(left);
+            row.appendChild(pts);
+            box.appendChild(row);
+        });
+    }
+
+    function openMuridPeringkatMenu() {
+        if (!muridAktif) return;
+        buildPeringkatList('peringkat-murid-list', muridAktif.id);
+        renderMuridSkorRiwayat();
+        showView('view-murid-peringkat');
+    }
+
+    function handleRemoteSync(key) {
+        if (key === KEY.PENG) {
+            renderBanner();
+            if (muridAktif && isVisible('view-murid')) renderMuridDashboard();
+        } else if (key === KEY.MURID) {
+            if (isVisible('view-list-murid')) renderMuridList();
+            if (muridAktif) {
+                const updated = getMuridList().find(m => m.id === muridAktif.id);
+                if (updated) {
+                    muridAktif = updated;
+                } else {
+                    muridAktif = null;
+                    if (isVisible('view-murid') || isVisible('view-murid-infaq') || isVisible('view-murid-peringkat')) {
+                        showView('view-home');
+                    }
+                }
+            }
+        } else if (key === KEY.INFAQ || key === KEY.KEU) {
+            if (isVisible('view-infaq-admin')) {
+                renderInfaqAdmin();
+                renderRingkasanKeuangan();
+            }
+            if (muridAktif && isVisible('view-murid-infaq')) renderMuridInfaq();
+        } else if (key === KEY.SKOR) {
+            if (isVisible('view-peringkat-admin')) {
+                renderSkorRiwayatAdmin();
+                buildPeringkatList('peringkat-admin-list', '');
+            }
+            if (muridAktif && isVisible('view-murid-peringkat')) {
+                buildPeringkatList('peringkat-murid-list', muridAktif.id);
+                renderMuridSkorRiwayat();
+            }
+        }
+    }
+
+    if (db) {
+        Object.values(KEY).forEach(k => {
+            onValue(ref(db, "tpa_al_ikhlash/" + k), (snap) => {
+                if (!snap.exists()) return;
+                const rawVal = snap.val();
+                const strVal = typeof rawVal === "string" ? rawVal : JSON.stringify(rawVal);
+                mem[k] = strVal;
+                try { window.localStorage.setItem(k, strVal); } catch (_) {}
+                handleRemoteSync(k);
+            });
+        });
+    }
+
+    // Ekspos fungsi inline onclick ke window (karena script bertipe module)
+    Object.assign(window, {
+        openLogin, showView, logout,
+        openAddMurid, openListMurid, renderMuridList, hapusMurid, openEditMurid,
+        openPengumuman, openInfaqAdmin, tambahTahunInfaq, renderInfaqAdmin,
+        simpanInfaqAdmin, tambahKeuangan, hapusKeuangan,
+        openMuridInfaqMenu, renderMuridInfaq,
+        openPeringkatAdmin, renderSkorRiwayatAdmin, hapusRiwayatSkor,
+        openMuridPeringkatMenu
+    });
+</script>
+</body>
+</html>
