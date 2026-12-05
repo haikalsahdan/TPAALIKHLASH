@@ -124,7 +124,7 @@
     class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"
   ></div>
 
-  <!-- Modal Konfirmasi Standar untuk Setiap Perubahan / Edit Admin -->
+  <!-- Modal Konfirmasi Standar untuk Setiap Perubahan / Edit / Hapus Admin -->
   <div
     id="confirm-modal"
     class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4"
@@ -169,7 +169,7 @@
     </div>
   </div>
 
-  <!-- Modal Peringatan Ganda Bertingkat Khusus Reset Data Awal -->
+  <!-- Modal Peringatan Ekstra Berlapis (Reset Data Awal / Hapus Poin Massal) -->
   <div
     id="reset-guard-modal"
     class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4"
@@ -190,20 +190,20 @@
         </div>
         <div>
           <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-rose-100 text-rose-800 border border-rose-200 mb-1">
-            Peringatan Ganda Bertingkat
+            Peringatan Ekstra — Tidak Dapat Dibatalkan
           </span>
           <h3 id="reset-guard-title" class="text-xl font-extrabold text-slate-900">
             Reset Seluruh Data ke Kondisi Awal?
           </h3>
-          <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+          <p id="reset-guard-subtitle" class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
             Tindakan ini akan menimpa seluruh data yang telah Anda input atau ubah dan mengembalikannya ke seed awal.
           </p>
         </div>
       </div>
 
       <div class="rounded-2xl bg-krem-50 border border-slate-200 p-4 space-y-2.5">
-        <p class="text-xs font-bold uppercase tracking-wider text-slate-600">
-          Ringkasan Data Aktif yang Akan Ditimpa:
+        <p id="reset-summary-label" class="text-xs font-bold uppercase tracking-wider text-slate-600">
+          Ringkasan Data Aktif yang Akan Terdampak:
         </p>
         <div id="reset-summary-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs"></div>
       </div>
@@ -214,20 +214,20 @@
           type="checkbox"
           class="mt-0.5 w-4 h-4 rounded border-rose-400 text-rose-700 focus:ring-rose-500 cursor-pointer"
         />
-        <span class="text-xs sm:text-sm font-medium text-rose-950 leading-snug">
-          Saya memahami bahwa mereset data awal akan menghapus/menimpa seluruh perubahan data murid, infaq, skor peringkat, pengumuman, dan transaksi kas saat ini.
+        <span id="reset-ack-text" class="text-xs sm:text-sm font-medium text-rose-950 leading-snug">
+          Saya memahami konsekuensi penghapusan data ini dan memastikan tindakan memang diperlukan.
         </span>
       </label>
 
       <div>
         <label for="reset-confirm-input" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-          Ketik <span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-mono">RESET</span> secara persis untuk mengaktifkan tombol reset
+          Ketik <span id="reset-keyword-badge" class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-mono">RESET</span> secara persis untuk mengaktifkan tombol
         </label>
         <input
           id="reset-confirm-input"
           type="text"
           autocomplete="off"
-          placeholder="Ketik RESET"
+          placeholder="Ketik kata konfirmasi"
           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
         />
       </div>
@@ -246,7 +246,7 @@
           disabled
           class="px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed shadow-sm transition cursor-pointer"
         >
-          Reset Data Sekarang
+          Konfirmasi Hapus
         </button>
       </div>
     </div>
@@ -346,7 +346,7 @@
           { id: 'scr-5', studentId: 'mrd-5', delta: 15, reason: 'Adab baik dan aktif mengikuti mengaji', date: '05 Des 2026, 16:20' },
         ],
         announcementConfig: {
-          mainTitle: 'Pengumuman Penting AL-IKHLASH',
+          mainTitle: 'Pengumuman',
           mainText:
             'Assalamu’alaikum Warahmatullahi Wabarakatuh. Kegiatan belajar mengajar TPA AL-IKHLASH berjalan rutin pukul 16.00 – 17.30 WIB. Mohon perhatian terkait kelengkapan perlengkapan mengaji dan informasi infaq bulanan.',
           studentAnnouncement:
@@ -408,11 +408,12 @@
 
       const rawAnn = raw.announcementConfig && typeof raw.announcementConfig === 'object' ? raw.announcementConfig : {};
       const speedNum = parseInt(rawAnn.speedSeconds, 10);
+      const rawTitle = typeof rawAnn.mainTitle === 'string' ? rawAnn.mainTitle.trim() : '';
+      const normalizedTitle =
+        !rawTitle || rawTitle.toLowerCase().includes('pengumuman penting') ? 'Pengumuman' : rawTitle;
+
       const announcementConfig = {
-        mainTitle:
-          typeof rawAnn.mainTitle === 'string' && rawAnn.mainTitle.trim()
-            ? rawAnn.mainTitle
-            : seed.announcementConfig.mainTitle,
+        mainTitle: normalizedTitle,
         mainText: typeof rawAnn.mainText === 'string' ? rawAnn.mainText : '',
         studentAnnouncement:
           typeof rawAnn.studentAnnouncement === 'string' ? rawAnn.studentAnnouncement : '',
@@ -444,6 +445,7 @@
       return {
         ...db,
         transactions: Array.isArray(db.transactions) && db.transactions.length > 0 ? db.transactions : [],
+        scoreLogs: Array.isArray(db.scoreLogs) && db.scoreLogs.length > 0 ? db.scoreLogs : [],
       };
     }
 
@@ -550,6 +552,9 @@
         const normalized = normalizeDatabase(remote);
         if (lastCloudSnapshot && !Array.isArray(remote.transactions) && db.transactions.length === 0) {
           normalized.transactions = [];
+        }
+        if (lastCloudSnapshot && !Array.isArray(remote.scoreLogs) && db.scoreLogs.length === 0) {
+          normalized.scoreLogs = [];
         }
 
         const serialized = JSON.stringify(normalized);
@@ -709,7 +714,7 @@
     }
 
     // =========================================================================
-    // MODAL KONFIRMASI STANDAR & MODAL PERINGATAN GANDA RESET DATA AWAL
+    // MODAL KONFIRMASI STANDAR & MODAL PERINGATAN EKSTRA BERLAPIS
     // =========================================================================
     let pendingConfirmAction = null;
 
@@ -748,6 +753,11 @@
       if (e.target.id === 'confirm-modal') closeConfirmModal();
     });
 
+    let extraGuardConfig = {
+      keyword: 'RESET',
+      onExecute: null,
+    };
+
     function syncResetGuardButtonState() {
       const checkbox = document.getElementById('reset-ack-checkbox');
       const input = document.getElementById('reset-confirm-input');
@@ -755,27 +765,44 @@
       if (!checkbox || !input || !execBtn) return;
 
       const isChecked = Boolean(checkbox.checked);
-      const isTypedExact = input.value === 'RESET';
+      const isTypedExact = input.value === extraGuardConfig.keyword;
       execBtn.disabled = !(isChecked && isTypedExact);
     }
 
-    function openResetGuardModal() {
+    function openExtraGuardModal({
+      title,
+      subtitle,
+      summaryLabel = 'Ringkasan Data Aktif yang Akan Terdampak:',
+      summaryItems = [],
+      ackText,
+      keyword = 'RESET',
+      okText = 'Konfirmasi Hapus',
+      onExecute,
+    }) {
       const modal = document.getElementById('reset-guard-modal');
+      const titleEl = document.getElementById('reset-guard-title');
+      const subEl = document.getElementById('reset-guard-subtitle');
+      const sumLabelEl = document.getElementById('reset-summary-label');
       const summaryGrid = document.getElementById('reset-summary-grid');
+      const ackTextEl = document.getElementById('reset-ack-text');
+      const badgeEl = document.getElementById('reset-keyword-badge');
       const checkbox = document.getElementById('reset-ack-checkbox');
       const input = document.getElementById('reset-confirm-input');
+      const execBtn = document.getElementById('reset-guard-execute-btn');
 
-      if (!modal || !summaryGrid || !checkbox || !input) return;
+      if (!modal || !titleEl || !summaryGrid || !checkbox || !input || !execBtn) return;
 
-      const yearCount = getSortedYears().length;
-      const fin = getFinanceSummary();
-      const summaryItems = [
-        { label: 'Data Murid', value: `${db.students.length} murid` },
-        { label: 'Tahun Infaq', value: `${yearCount} tahun` },
-        { label: 'Riwayat Skor', value: `${db.scoreLogs.length} catatan` },
-        { label: 'Transaksi Kas', value: `${db.transactions.length} item` },
-        { label: 'Saldo Kas Saat Ini', value: formatRupiah(fin.balance) },
-      ];
+      extraGuardConfig = {
+        keyword: String(keyword || 'RESET'),
+        onExecute,
+      };
+
+      titleEl.textContent = title;
+      if (subEl) subEl.textContent = subtitle;
+      if (sumLabelEl) sumLabelEl.textContent = summaryLabel;
+      if (ackTextEl) ackTextEl.textContent = ackText;
+      if (badgeEl) badgeEl.textContent = extraGuardConfig.keyword;
+      execBtn.textContent = okText;
 
       summaryGrid.innerHTML = summaryItems
         .map(
@@ -790,6 +817,7 @@
 
       checkbox.checked = false;
       input.value = '';
+      input.placeholder = `Ketik ${extraGuardConfig.keyword}`;
       syncResetGuardButtonState();
 
       modal.classList.remove('hidden');
@@ -802,6 +830,38 @@
       if (!modal) return;
       modal.classList.add('hidden');
       modal.classList.remove('flex');
+      extraGuardConfig.onExecute = null;
+    }
+
+    function openResetGuardModal() {
+      const yearCount = getSortedYears().length;
+      const fin = getFinanceSummary();
+      openExtraGuardModal({
+        title: 'Reset Seluruh Data ke Kondisi Awal?',
+        subtitle:
+          'Tindakan ini akan menimpa seluruh data yang telah Anda input atau ubah dan mengembalikannya ke seed awal.',
+        summaryLabel: 'Ringkasan Data Aktif yang Akan Ditimpa:',
+        summaryItems: [
+          { label: 'Data Murid', value: `${db.students.length} murid` },
+          { label: 'Tahun Infaq', value: `${yearCount} tahun` },
+          { label: 'Riwayat Skor', value: `${db.scoreLogs.length} catatan` },
+          { label: 'Transaksi Kas', value: `${db.transactions.length} item` },
+          { label: 'Saldo Kas Saat Ini', value: formatRupiah(fin.balance) },
+        ],
+        ackText:
+          'Saya memahami bahwa mereset data awal akan menghapus/menimpa seluruh perubahan data murid, infaq, skor peringkat, pengumuman, dan transaksi kas saat ini.',
+        keyword: 'RESET',
+        okText: 'Reset Data Sekarang',
+        onExecute: () => {
+          db = createSeedData();
+          ui.selectedInfaqYear = getSortedYears().pop() || '2026';
+          ui.studentPortalYear = ui.selectedInfaqYear;
+          ui.selectedScoreStudentId = db.students[0]?.id || '';
+          ui.editingStudentId = null;
+          ui.studentFormDraft = { name: '', password: '' };
+          pushDatabaseToCloud('Seluruh data berhasil direset ke data awal.');
+        },
+      });
     }
 
     document.getElementById('reset-ack-checkbox')?.addEventListener('change', syncResetGuardButtonState);
@@ -814,19 +874,14 @@
     document.getElementById('reset-guard-execute-btn')?.addEventListener('click', () => {
       const checkbox = document.getElementById('reset-ack-checkbox');
       const input = document.getElementById('reset-confirm-input');
-      if (!checkbox?.checked || input?.value !== 'RESET') {
+      if (!checkbox?.checked || input?.value !== extraGuardConfig.keyword) {
         syncResetGuardButtonState();
         return;
       }
 
+      const actionFn = extraGuardConfig.onExecute;
       closeResetGuardModal();
-      db = createSeedData();
-      ui.selectedInfaqYear = getSortedYears().pop() || '2026';
-      ui.studentPortalYear = ui.selectedInfaqYear;
-      ui.selectedScoreStudentId = db.students[0]?.id || '';
-      ui.editingStudentId = null;
-      ui.studentFormDraft = { name: '', password: '' };
-      pushDatabaseToCloud('Seluruh data berhasil direset ke data awal.');
+      if (typeof actionFn === 'function') actionFn();
     });
 
     // =========================================================================
@@ -887,7 +942,7 @@
     }
 
     function getStudentTotalScore(studentId) {
-      return db.scoreLogs
+      return (db.scoreLogs || [])
         .filter((log) => log.studentId === studentId)
         .reduce((sum, log) => sum + (parseInt(log.delta, 10) || 0), 0);
     }
@@ -897,7 +952,7 @@
         .map((st) => ({
           ...st,
           totalScore: getStudentTotalScore(st.id),
-          logCount: db.scoreLogs.filter((l) => l.studentId === st.id).length,
+          logCount: (db.scoreLogs || []).filter((l) => l.studentId === st.id).length,
         }))
         .sort((a, b) => {
           if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
@@ -957,7 +1012,7 @@
     // =========================================================================
     // KOMPONEN BANNER PENGUMUMAN (TEKS BERJALAN / STATIS)
     // =========================================================================
-    function renderAnnouncementBanner(text, title = 'Pengumuman TPA AL-IKHLASH', compact = false) {
+    function renderAnnouncementBanner(text, title = 'Pengumuman', compact = false) {
       const cfg = db.announcementConfig;
       const cleanText = (text || '').trim();
       if (!cleanText) return '';
@@ -1002,7 +1057,7 @@
     }
 
     // =========================================================================
-    // HALAMAN LOGIN (ADMIN GOOGLE AUTH & MURID KATA SANDI)
+    // HALAMAN LOGIN (ADMIN GOOGLE AUTH CHROME-FRIENDLY & MURID KATA SANDI)
     // =========================================================================
     async function activateAdminFromGoogleUser(user) {
       if (!user) return;
@@ -1172,22 +1227,13 @@
 
         ui.loginError = '';
         const provider = new firebase.auth.GoogleAuthProvider();
-        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+        provider.setCustomParameters({ prompt: 'select_account' });
 
         try {
-          if (isMobile) {
-            await firebase.auth().signInWithRedirect(provider);
-            return;
-          }
-          const result = await firebase.auth().signInWithPopup(provider);
-          await activateAdminFromGoogleUser(result.user);
+          await firebase.auth().signInWithRedirect(provider);
         } catch (err) {
-          if (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request') {
-            await firebase.auth().signInWithRedirect(provider);
-          } else {
-            ui.loginError = `Login Google gagal: ${err.message}`;
-            renderApp();
-          }
+          ui.loginError = `Login Google gagal: ${err.message}`;
+          renderApp();
         }
       });
 
@@ -1971,7 +2017,7 @@
     }
 
     // -----------------------------------------------------------------------
-    // TAB 3: PERINGKAT MURID
+    // TAB 3: PERINGKAT MURID (TAMBAH, KURANGI, HAPUS SATUAN & HAPUS MASSAL)
     // -----------------------------------------------------------------------
     function renderAdminRankingTab() {
       const ranked = getRankedStudents();
@@ -1979,8 +2025,9 @@
         ui.selectedScoreStudentId = db.students[0].id;
       }
 
-      const selectedLogs = db.scoreLogs.filter((l) => l.studentId === ui.selectedScoreStudentId);
+      const selectedLogs = (db.scoreLogs || []).filter((l) => l.studentId === ui.selectedScoreStudentId);
       const selectedStudent = db.students.find((s) => s.id === ui.selectedScoreStudentId);
+      const totalAllLogsCount = (db.scoreLogs || []).length;
 
       return `
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -1988,7 +2035,7 @@
             <div>
               <h2 class="text-lg font-bold text-slate-800">Atur Skor Peringkat Murid</h2>
               <p class="text-xs text-slate-500">
-                Skor dapat ditambah atau dikurangi berkali-kali dengan angka bulat dan keterangan.
+                Tambah, kurangi, atau hapus catatan poin yang sudah diberikan.
               </p>
             </div>
 
@@ -2082,27 +2129,51 @@
               </button>
             </form>
 
-            <div class="pt-4 border-t border-slate-100">
-              <h3 class="text-sm font-bold text-slate-800 mb-2.5">
-                Riwayat Skor ${selectedStudent ? `— ${escapeHtml(selectedStudent.name)}` : ''}
-              </h3>
-              <div class="space-y-2 max-h-60 overflow-y-auto custom-scrollbar pr-1">
+            <div class="pt-4 border-t border-slate-100 space-y-2.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <h3 class="text-sm font-bold text-slate-800">
+                  Riwayat Skor ${selectedStudent ? `— ${escapeHtml(selectedStudent.name)}` : ''}
+                </h3>
+                ${
+                  selectedStudent && selectedLogs.length > 0
+                    ? `<button
+                        id="clear-selected-student-scores-btn"
+                        type="button"
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer"
+                      >
+                        Hapus Semua Poin ${escapeHtml(selectedStudent.name)}
+                      </button>`
+                    : ''
+                }
+              </div>
+
+              <div class="space-y-2 max-h-64 overflow-y-auto custom-scrollbar pr-1">
                 ${
                   selectedLogs.length === 0
                     ? `<p class="text-xs text-slate-500 py-3 text-center">Belum ada riwayat perubahan skor.</p>`
                     : selectedLogs
                         .map(
                           (log) => `
-                        <div class="p-3 rounded-xl bg-krem-50 border border-slate-200/80 flex items-start justify-between gap-2">
-                          <div>
+                        <div class="p-3 rounded-xl bg-krem-50 border border-slate-200/80 flex items-start justify-between gap-2.5">
+                          <div class="min-w-0">
                             <p class="text-xs font-semibold text-slate-800">${escapeHtml(log.reason)}</p>
                             <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(log.date)}</p>
                           </div>
-                          <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold shrink-0 ${
-                            log.delta >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
-                          }">
-                            ${log.delta >= 0 ? `+${log.delta}` : log.delta}
-                          </span>
+                          <div class="flex items-center gap-1.5 shrink-0">
+                            <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${
+                              log.delta >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                            }">
+                              ${log.delta >= 0 ? `+${log.delta}` : log.delta}
+                            </span>
+                            <button
+                              type="button"
+                              data-delete-score="${log.id}"
+                              title="Hapus catatan poin ini"
+                              class="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer"
+                            >
+                              Hapus
+                            </button>
+                          </div>
                         </div>
                       `
                         )
@@ -2113,8 +2184,23 @@
           </div>
 
           <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card">
-            <h2 class="text-lg font-bold text-slate-800 mb-1">Papan Peringkat Murid</h2>
-            <p class="text-xs text-slate-500 mb-4">Urutan peringkat otomatis diperbarui berdasarkan total skor terbaru.</p>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="text-lg font-bold text-slate-800 mb-0.5">Papan Peringkat Murid</h2>
+                <p class="text-xs text-slate-500">Urutan peringkat otomatis diperbarui berdasarkan total skor terbaru.</p>
+              </div>
+              ${
+                totalAllLogsCount > 0
+                  ? `<button
+                      id="clear-all-students-scores-btn"
+                      type="button"
+                      class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer shrink-0 w-fit"
+                    >
+                      Hapus Seluruh Poin Semua Murid
+                    </button>`
+                  : ''
+              }
+            </div>
 
             <div class="space-y-2.5">
               ${
@@ -2222,6 +2308,78 @@
           },
         });
       });
+
+      document.querySelectorAll('[data-delete-score]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const scoreId = btn.getAttribute('data-delete-score');
+          const logItem = (db.scoreLogs || []).find((l) => l.id === scoreId);
+          if (!logItem) return;
+
+          const studentName = db.students.find((s) => s.id === logItem.studentId)?.name || 'Murid';
+          const deltaLabel = logItem.delta >= 0 ? `+${logItem.delta}` : `${logItem.delta}`;
+
+          openConfirmModal({
+            title: 'Peringatan Hapus Catatan Poin',
+            message: `Hapus catatan poin (${deltaLabel} poin — "${logItem.reason}") milik ${studentName}? Total skor akan otomatis disesuaikan.`,
+            okText: 'Ya, Hapus Poin',
+            onConfirm: () => {
+              db.scoreLogs = (db.scoreLogs || []).filter((l) => l.id !== scoreId);
+              pushDatabaseToCloud('Catatan poin berhasil dihapus.');
+            },
+          });
+        });
+      });
+
+      document.getElementById('clear-selected-student-scores-btn')?.addEventListener('click', () => {
+        const student = db.students.find((s) => s.id === ui.selectedScoreStudentId);
+        if (!student) return;
+        const targetLogs = (db.scoreLogs || []).filter((l) => l.studentId === student.id);
+        if (targetLogs.length === 0) return;
+
+        const currentTotal = getStudentTotalScore(student.id);
+        openExtraGuardModal({
+          title: `Hapus Seluruh Poin ${student.name}?`,
+          subtitle: `Tindakan ini akan menghapus seluruh riwayat poin milik ${student.name} sehingga skornya kembali menjadi 0 poin.`,
+          summaryLabel: `Ringkasan Poin ${student.name} yang Akan Dihapus:`,
+          summaryItems: [
+            { label: 'Murid Terpilih', value: student.name },
+            { label: 'Jumlah Catatan', value: `${targetLogs.length} riwayat` },
+            { label: 'Total Skor Saat Ini', value: `${currentTotal} Poin` },
+          ],
+          ackText: `Saya memahami bahwa seluruh ${targetLogs.length} catatan poin milik ${student.name} (${currentTotal} poin) akan dihapus permanen dan tidak bisa dikembalikan.`,
+          keyword: 'HAPUS POIN',
+          okText: `Hapus Semua Poin ${student.name}`,
+          onExecute: () => {
+            db.scoreLogs = (db.scoreLogs || []).filter((l) => l.studentId !== student.id);
+            pushDatabaseToCloud(`Seluruh poin milik ${student.name} berhasil dihapus.`);
+          },
+        });
+      });
+
+      document.getElementById('clear-all-students-scores-btn')?.addEventListener('click', () => {
+        const allLogs = db.scoreLogs || [];
+        if (allLogs.length === 0) return;
+
+        const studentsWithLogs = new Set(allLogs.map((l) => l.studentId)).size;
+        openExtraGuardModal({
+          title: 'Hapus Seluruh Poin Semua Murid?',
+          subtitle:
+            'Tindakan massal ini akan menghapus seluruh catatan dan riwayat poin seluruh murid pada papan peringkat.',
+          summaryLabel: 'Ringkasan Poin Seluruh Murid yang Akan Dihapus:',
+          summaryItems: [
+            { label: 'Murid Terdampak', value: `${studentsWithLogs} murid` },
+            { label: 'Total Riwayat Poin', value: `${allLogs.length} catatan` },
+            { label: 'Skor Setelah Hapus', value: '0 Poin semua' },
+          ],
+          ackText: `Saya memahami bahwa seluruh ${allLogs.length} catatan poin milik seluruh murid akan dihapus permanen secara serentak.`,
+          keyword: 'HAPUS SEMUA POIN',
+          okText: 'Hapus Seluruh Poin',
+          onExecute: () => {
+            db.scoreLogs = [];
+            pushDatabaseToCloud('Seluruh poin semua murid berhasil dihapus.');
+          },
+        });
+      });
     }
 
     // -----------------------------------------------------------------------
@@ -2325,8 +2483,7 @@
 
       document.getElementById('announcement-form')?.addEventListener('submit', (e) => {
         e.preventDefault();
-        const mainTitle =
-          (document.getElementById('ann-title-input')?.value || '').trim() || 'Pengumuman TPA AL-IKHLASH';
+        const mainTitle = (document.getElementById('ann-title-input')?.value || '').trim() || 'Pengumuman';
         const mainText = (document.getElementById('ann-main-text')?.value || '').trim();
         const studentAnnouncement = (document.getElementById('ann-student-text')?.value || '').trim();
         const displayMode = document.getElementById('ann-mode-select')?.value === 'static' ? 'static' : 'marquee';
@@ -2695,7 +2852,7 @@
 
       const ranked = getRankedStudents();
       const myRankInfo = ranked.find((r) => r.id === student.id) || { totalScore: 0, rank: '-' };
-      const myScoreLogs = db.scoreLogs.filter((l) => l.studentId === student.id);
+      const myScoreLogs = (db.scoreLogs || []).filter((l) => l.studentId === student.id);
       const studentAnnText = (db.announcementConfig.studentAnnouncement || db.announcementConfig.mainText || '').trim();
 
       return `
@@ -2979,17 +3136,17 @@
       renderApp();
 
       if (IS_FIREBASE_READY) {
-        firebase.auth().getRedirectResult()
-          .then((res) => {
-            if (res && res.user) {
-              activateAdminFromGoogleUser(res.user);
-            }
-          })
-          .catch((err) => {
-            console.error('Redirect result error:', err);
-            ui.loginError = `Login Google gagal: ${err.message}`;
-            renderApp();
-          });
+        firebase.auth().getRedirectResult().catch((err) => {
+          console.error('Redirect result error:', err);
+          ui.loginError = `Login Google gagal: ${err.message}`;
+          renderApp();
+        });
+
+        firebase.auth().onAuthStateChanged(async (user) => {
+          if (user && session.role !== 'admin') {
+            await activateAdminFromGoogleUser(user);
+          }
+        });
       }
 
       pullDatabaseFromCloud(false);
