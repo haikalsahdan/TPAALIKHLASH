@@ -993,7 +993,7 @@
         totalIncome,
         totalExpense,
         totalInfaqAllYears,
-        totalOverall: totalIncome + totalExpense + totalInfaqAllYears,
+        totalOverall: totalIncome - totalExpense + totalInfaqAllYears,
       };
     }
 
@@ -1487,11 +1487,11 @@
 
               <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-card">
                 <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">TOTAL KESELURUHAN</p>
-                <p class="text-xl sm:text-2xl font-extrabold text-zamrud-900 mt-1">${formatRupiah(
-                  fin.totalOverall
-                )}</p>
+                <p class="text-xl sm:text-2xl font-extrabold ${
+                  fin.totalOverall >= 0 ? 'text-zamrud-900' : 'text-rose-700'
+                } mt-1">${formatRupiah(fin.totalOverall)}</p>
                 <p class="text-xs text-slate-500 mt-1">
-                  Masuk + Keluar + Infaq Semua Tahun (${formatRupiah(fin.totalInfaqAllYears)})
+                  Masuk &minus; Keluar + Infaq Semua Tahun (${formatRupiah(fin.totalInfaqAllYears)})
                 </p>
               </div>
             </section>
@@ -2779,7 +2779,9 @@
                   Masuk: <strong class="text-emerald-700">${formatRupiah(fin.totalIncome)}</strong> &bull;
                   Keluar: <strong class="text-rose-700">${formatRupiah(fin.totalExpense)}</strong> &bull;
                   Infaq Semua Tahun: <strong class="text-emerald-800">${formatRupiah(fin.totalInfaqAllYears)}</strong> &bull;
-                  Total Keseluruhan: <strong class="text-zamrud-900">${formatRupiah(fin.totalOverall)}</strong>
+                  Total Keseluruhan: <strong class="${
+                    fin.totalOverall >= 0 ? 'text-zamrud-900' : 'text-rose-700'
+                  }">${formatRupiah(fin.totalOverall)}</strong>
                 </p>
               </div>
 
