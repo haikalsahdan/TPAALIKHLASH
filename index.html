@@ -847,7 +847,7 @@
           { label: 'Tahun Infaq', value: `${yearCount} tahun` },
           { label: 'Riwayat Skor', value: `${db.scoreLogs.length} catatan` },
           { label: 'Transaksi Kas', value: `${db.transactions.length} item` },
-          { label: 'Saldo Kas Saat Ini', value: formatRupiah(fin.balance) },
+          { label: 'Total Keseluruhan', value: formatRupiah(fin.totalOverall) },
         ],
         ackText:
           'Saya memahami bahwa mereset data awal akan menghapus/menimpa seluruh perubahan data murid, infaq, skor peringkat, pengumuman, dan transaksi kas saat ini.',
@@ -965,6 +965,21 @@
         }));
     }
 
+    function getTotalInfaqAllYears() {
+      let totalAllYears = 0;
+      getSortedYears().forEach((yr) => {
+        ensureYearStructure(yr);
+        const payments = db.infaqYears[yr].payments || {};
+        db.students.forEach((st) => {
+          MONTHS.forEach((m) => {
+            const cell = normalizeInfaqCell(payments[st.id]?.[m]);
+            totalAllYears += cell.amount;
+          });
+        });
+      });
+      return totalAllYears;
+    }
+
     function getFinanceSummary() {
       let totalIncome = 0;
       let totalExpense = 0;
@@ -973,10 +988,12 @@
         if (trx.type === 'income') totalIncome += amt;
         else totalExpense += amt;
       });
+      const totalInfaqAllYears = getTotalInfaqAllYears();
       return {
         totalIncome,
         totalExpense,
-        balance: totalIncome - totalExpense,
+        totalInfaqAllYears,
+        totalOverall: totalIncome + totalExpense + totalInfaqAllYears,
       };
     }
 
@@ -1469,11 +1486,13 @@
               </div>
 
               <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-card">
-                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Saldo Kas</p>
-                <p class="text-xl sm:text-2xl font-extrabold ${
-                  fin.balance >= 0 ? 'text-zamrud-900' : 'text-rose-700'
-                } mt-1">${formatRupiah(fin.balance)}</p>
-                <p class="text-xs text-slate-500 mt-1">${db.transactions.length} catatan transaksi</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">TOTAL KESELURUHAN</p>
+                <p class="text-xl sm:text-2xl font-extrabold text-zamrud-900 mt-1">${formatRupiah(
+                  fin.totalOverall
+                )}</p>
+                <p class="text-xs text-slate-500 mt-1">
+                  Masuk + Keluar + Infaq Semua Tahun (${formatRupiah(fin.totalInfaqAllYears)})
+                </p>
               </div>
             </section>
 
@@ -2759,7 +2778,8 @@
                 <p class="text-xs text-slate-500">
                   Masuk: <strong class="text-emerald-700">${formatRupiah(fin.totalIncome)}</strong> &bull;
                   Keluar: <strong class="text-rose-700">${formatRupiah(fin.totalExpense)}</strong> &bull;
-                  Saldo: <strong class="text-zamrud-900">${formatRupiah(fin.balance)}</strong>
+                  Infaq Semua Tahun: <strong class="text-emerald-800">${formatRupiah(fin.totalInfaqAllYears)}</strong> &bull;
+                  Total Keseluruhan: <strong class="text-zamrud-900">${formatRupiah(fin.totalOverall)}</strong>
                 </p>
               </div>
 
