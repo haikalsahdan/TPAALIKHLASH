@@ -1057,7 +1057,7 @@
     }
 
     // =========================================================================
-    // HALAMAN LOGIN (ADMIN GOOGLE AUTH CHROME-FRIENDLY & MURID KATA SANDI)
+    // HALAMAN LOGIN (ADMIN GOOGLE AUTH LINTAS BROWSER & MURID KATA SANDI)
     // =========================================================================
     async function activateAdminFromGoogleUser(user) {
       if (!user) return;
@@ -1230,10 +1230,28 @@
         provider.setCustomParameters({ prompt: 'select_account' });
 
         try {
-          await firebase.auth().signInWithRedirect(provider);
+          const result = await firebase.auth().signInWithPopup(provider);
+          if (result && result.user) {
+            await activateAdminFromGoogleUser(result.user);
+          }
         } catch (err) {
-          ui.loginError = `Login Google gagal: ${err.message}`;
-          renderApp();
+          const fallbackCodes = [
+            'auth/popup-blocked',
+            'auth/popup-closed-by-user',
+            'auth/cancelled-popup-request',
+            'auth/operation-not-supported-in-this-environment',
+          ];
+          if (fallbackCodes.includes(err.code)) {
+            try {
+              await firebase.auth().signInWithRedirect(provider);
+            } catch (redirectErr) {
+              ui.loginError = `Login Google gagal: ${redirectErr.message}`;
+              renderApp();
+            }
+          } else {
+            ui.loginError = `Login Google gagal (${err.code || 'error'}): ${err.message}`;
+            renderApp();
+          }
         }
       });
 
@@ -3136,7 +3154,11 @@
       renderApp();
 
       if (IS_FIREBASE_READY) {
-        firebase.auth().getRedirectResult().catch((err) => {
+        firebase.auth().getRedirectResult().then(async (result) => {
+          if (result && result.user) {
+            await activateAdminFromGoogleUser(result.user);
+          }
+        }).catch((err) => {
           console.error('Redirect result error:', err);
           ui.loginError = `Login Google gagal: ${err.message}`;
           renderApp();
