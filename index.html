@@ -3,1655 +3,1269 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TPA AL IKHLASH</title>
+    <title>Portal TPA AL IKHLASH (Real-Time & Aman)</title>
+    <!-- Firebase SDK (Compat v10 untuk file HTML tunggal tanpa build tools) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-        body {
-            min-height: 100dvh;
-            background: #f0fdfa;
-            color: #0f172a;
-            display: flex;
-            justify-content: center;
-            align-items: flex-start;
-            padding: 20px;
+        :root {
+            --primary: #0d9488;
+            --primary-dark: #0f766e;
+            --primary-light: #ccfbf1;
+            --accent: #f59e0b;
+            --bg: #f0f4f8;
+            --card: #ffffff;
+            --text: #1e293b;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --danger: #ef4444;
+            --success: #10b981;
+            --shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
         }
-        .wrap {
-            width: 100%;
-            max-width: 720px;
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
             display: flex;
             flex-direction: column;
-            gap: 16px;
         }
-        .box {
-            background: #ffffff;
-            border: 1px solid #cbd5e1;
-            border-radius: 16px;
+
+        .hidden { display: none !important; }
+
+        /* ================= HALAMAN LOGIN ================= */
+        .login-screen {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             padding: 20px;
-            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+            background: linear-gradient(135deg, #0f766e 0%, #115e59 50%, #134e4a 100%);
         }
-        .top {
+
+        .login-card {
+            background: var(--card);
+            width: 100%;
+            max-width: 410px;
+            border-radius: 16px;
+            padding: 28px 24px;
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.25);
+        }
+
+        .brand-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .brand-icon {
+            width: 54px;
+            height: 54px;
+            background: var(--primary-light);
+            color: var(--primary-dark);
+            border-radius: 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            margin-bottom: 10px;
+        }
+
+        .brand-header h1 {
+            font-size: 1.25rem;
+            color: var(--text);
+            font-weight: 800;
+            letter-spacing: 0.3px;
+        }
+
+        .brand-header p {
+            font-size: 0.85rem;
+            color: var(--muted);
+            margin-top: 4px;
+        }
+
+        .role-switch {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background: #f1f5f9;
+            padding: 4px;
+            border-radius: 10px;
+            margin-bottom: 18px;
+        }
+
+        .role-btn {
+            padding: 9px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            background: transparent;
+            color: var(--muted);
+            transition: all 0.2s;
+        }
+
+        .role-btn.active {
+            background: var(--card);
+            color: var(--primary-dark);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+        }
+
+        .google-box {
+            text-align: center;
+            padding: 12px 0 4px;
+        }
+
+        .google-box p {
+            font-size: 0.84rem;
+            color: var(--muted);
+            line-height: 1.5;
+            margin-bottom: 14px;
+        }
+
+        .btn-google {
+            width: 100%;
+            padding: 11px 16px;
+            background: #ffffff;
+            color: #1e293b;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+            transition: all 0.2s;
+        }
+
+        .btn-google:hover {
+            background: #f8fafc;
+            border-color: var(--primary);
+        }
+
+        /* ================= HEADER DASHBOARD ================= */
+        header {
+            background: linear-gradient(90deg, var(--primary-dark), var(--primary));
+            color: white;
+            padding: 14px 20px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+        }
+
+        header h1 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
             flex-wrap: wrap;
         }
-        h1 { font-size: 1.4rem; color: #0f766e; }
-        h2 { font-size: 1.15rem; margin-bottom: 12px; text-align: center; }
-        .clock-box { text-align: right; }
-        .clock { font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-        .date { font-size: 0.8rem; color: #64748b; }
-        .banner {
-            margin-top: 12px;
-            padding: 10px 12px;
-            border-radius: 10px;
-            background: #fef3c7;
-            color: #92400e;
-            font-size: 0.9rem;
+
+        .role-pill {
+            background: rgba(255,255,255,0.2);
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.74rem;
             font-weight: 600;
+        }
+
+        .sync-badge {
+            background: #dcfce7;
+            color: #166534;
+            padding: 3px 9px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 700;
+        }
+
+        /* Pengumuman Berjalan */
+        .ticker-wrap {
+            background: #fffbeb;
+            color: #92400e;
+            border-bottom: 1px solid #fde68a;
+            padding: 8px 0;
             overflow: hidden;
             white-space: nowrap;
+            font-size: 0.88rem;
+            font-weight: 600;
         }
-        .marquee-text {
+
+        .ticker-text {
             display: inline-block;
             padding-left: 100%;
-            animation: gerak 14s linear infinite;
+            animation: ticker 22s linear infinite;
         }
-        @keyframes gerak {
-            0% { transform: translateX(0); }
-            100% { transform: translateX(-100%); }
+
+        @keyframes ticker {
+            0% { transform: translate3d(0, 0, 0); }
+            100% { transform: translate3d(-100%, 0, 0); }
         }
-        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-        .grid-murid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 14px; }
-        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-        .grid-months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
-        @media (max-width: 600px) {
-            .grid-2, .grid-3, .grid-months { grid-template-columns: 1fr; }
-            .top { flex-direction: column; align-items: flex-start; }
-            .clock-box { text-align: left; }
-        }
-        .tile {
-            background: #f8fafc;
-            border: 1px solid #cbd5e1;
-            border-radius: 14px;
-            padding: 20px 12px;
-            font-size: 0.95rem;
-            font-weight: 700;
-            color: #0f172a;
-            cursor: pointer;
-            text-align: center;
-        }
-        .tile:hover { border-color: #0f766e; background: #ccfbf1; }
-        label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; }
-        input, textarea, select {
+
+        /* ================= CONTAINER & KOMPONEN ================= */
+        main {
+            flex: 1;
             width: 100%;
-            padding: 10px 12px;
-            border: 1px solid #cbd5e1;
-            border-radius: 10px;
-            font-size: 0.92rem;
-            margin-bottom: 12px;
-            background: #ffffff;
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 18px 16px;
         }
-        .row-btn { display: flex; gap: 10px; margin-top: 6px; }
-        button {
-            padding: 10px 14px;
-            border: none;
-            border-radius: 10px;
-            font-size: 0.9rem;
-            font-weight: 700;
-            cursor: pointer;
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow);
         }
-        .btn-main { background: #0f766e; color: #ffffff; flex: 1; }
-        .btn-sec { background: #e2e8f0; color: #0f172a; flex: 1; }
-        .btn-full { width: 100%; margin-top: 10px; background: #e2e8f0; color: #0f172a; }
-        .msg { margin-top: 10px; font-size: 0.85rem; font-weight: 600; text-align: center; color: #0f766e; }
-        .err { color: #e11d48; }
-        .list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
-        .item {
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            padding: 10px 12px;
+
+        .card h2 {
+            font-size: 1rem;
+            margin-bottom: 14px;
+            color: var(--primary-dark);
             display: flex;
-            justify-content: space-between;
             align-items: center;
             gap: 8px;
-            background: #f8fafc;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
         }
-        .month-card {
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            padding: 10px;
-            background: #f8fafc;
-        }
-        .month-card strong { display: block; font-size: 0.85rem; margin-bottom: 6px; color: #0f766e; }
-        .month-card input, .month-card select { margin-bottom: 6px; padding: 7px 8px; font-size: 0.82rem; }
-        .rank-card {
-            border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            padding: 12px 14px;
-            background: #f8fafc;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-        }
-        .rank-left {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        .rank-pos {
-            min-width: 34px;
-            height: 34px;
-            border-radius: 999px;
-            background: #ccfbf1;
-            color: #0f766e;
-            font-weight: 800;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.9rem;
-        }
-        .rank-pos.top1 { background: #fef3c7; color: #92400e; }
-        .rank-pos.top2 { background: #e2e8f0; color: #1e293b; }
-        .rank-pos.top3 { background: #ffedd5; color: #9a3412; }
-        .rank-score {
-            font-size: 1rem;
-            font-weight: 800;
-            color: #0f766e;
-            white-space: nowrap;
-        }
-        .score-log-item {
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            padding: 9px 12px;
-            background: #ffffff;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            font-size: 0.85rem;
-        }
-        .score-log-pts {
-            font-weight: 800;
-            white-space: nowrap;
-        }
-        .score-log-pts.plus { color: #0f766e; }
-        .score-log-pts.minus { color: #e11d48; }
-        .btn-del-mini {
-            background: #fee2e2;
-            color: #b91c1c;
-            padding: 4px 8px;
-            font-size: 0.75rem;
-            border-radius: 7px;
-            font-weight: 700;
-        }
-        .finance-summary-grid {
+
+        /* Box Menu Grid */
+        .grid-menu {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
             gap: 10px;
-            margin-top: 14px;
-            margin-bottom: 12px;
+            margin-bottom: 18px;
         }
-        @media (max-width: 600px) {
-            .finance-summary-grid { grid-template-columns: 1fr; }
-        }
-        .fin-card {
-            border: 1px solid #e2e8f0;
+
+        .menu-box {
+            background: var(--card);
+            border: 1px solid var(--border);
             border-radius: 12px;
-            padding: 12px;
-            background: #f8fafc;
-        }
-        .fin-label {
-            font-size: 0.78rem;
-            font-weight: 700;
-            color: #64748b;
-            margin-bottom: 4px;
-        }
-        .fin-val {
-            font-size: 1.02rem;
-            font-weight: 800;
-            color: #0f172a;
-        }
-        .fin-card.total {
-            border-color: #0f766e;
-            background: #f0fdfa;
-        }
-        .fin-card.total .fin-val { color: #0f766e; }
-        .keu-entry-list {
+            padding: 14px 10px;
+            text-align: center;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.84rem;
+            color: var(--text);
+            box-shadow: var(--shadow);
+            transition: all 0.2s ease;
             display: flex;
             flex-direction: column;
-            gap: 8px;
-            margin-top: 10px;
-            margin-bottom: 12px;
-        }
-        .keu-entry-item {
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            padding: 9px 12px;
-            background: #ffffff;
-            display: flex;
-            justify-content: space-between;
             align-items: center;
-            gap: 10px;
-            font-size: 0.85rem;
+            gap: 6px;
         }
-        .keu-badge {
-            font-size: 0.72rem;
-            font-weight: 800;
-            padding: 2px 7px;
-            border-radius: 999px;
-            display: inline-block;
-            margin-right: 6px;
+
+        .menu-box span.icon { font-size: 1.3rem; }
+        .menu-box:hover { transform: translateY(-2px); border-color: var(--primary); }
+        .menu-box.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
         }
-        .keu-badge.masuk { background: #ccfbf1; color: #0f766e; }
-        .keu-badge.keluar { background: #ffe4e6; color: #be123c; }
-        .modal-backdrop {
-            position: fixed;
-            inset: 0;
-            background: rgba(15, 23, 42, 0.45);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 16px;
-            z-index: 999;
+
+        /* Form & Tombol */
+        label {
+            display: block;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--muted);
+            margin-bottom: 4px;
         }
-        .modal-card {
+
+        input, select, textarea {
             width: 100%;
-            max-width: 400px;
-            background: #ffffff;
-            border: 1px solid #cbd5e1;
-            border-radius: 16px;
-            padding: 20px;
-            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
-        }
-        .modal-title {
-            font-size: 1.05rem;
-            font-weight: 800;
-            color: #0f766e;
-            margin-bottom: 8px;
-        }
-        .modal-desc {
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
             font-size: 0.9rem;
-            color: #334155;
-            line-height: 1.45;
-            margin-bottom: 14px;
-            white-space: pre-line;
+            margin-bottom: 12px;
+            background: #f8fafc;
+            transition: border 0.2s, background 0.2s;
         }
-        .toast-bar {
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: #ffffff;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.88rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn:hover { filter: brightness(1.05); }
+        .btn-block { width: 100%; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-light { background: #e2e8f0; color: var(--text); }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-warning { background: var(--accent); color: white; }
+        .btn-sm { padding: 5px 10px; font-size: 0.78rem; border-radius: 6px; }
+
+        /* Tabel */
+        .table-responsive {
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.86rem;
+        }
+
+        th, td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: #f8fafc;
+            font-weight: 700;
+            color: var(--muted);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+        }
+
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #f8fafc; }
+
+        /* Stat Cards Keuangan */
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .stat-box {
+            padding: 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: linear-gradient(to bottom right, #ffffff, #f8fafc);
+        }
+
+        .stat-box small { color: var(--muted); font-weight: 600; display: block; margin-bottom: 4px; }
+        .stat-box strong { font-size: 1.15rem; }
+
+        /* Galeri & Prestasi */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 14px;
+        }
+
+        .gallery-item {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+            background: #fff;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+        }
+
+        .gallery-item img {
+            width: 100%;
+            height: 145px;
+            object-fit: cover;
+            background: #e2e8f0;
+        }
+
+        .gallery-caption { padding: 12px; }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 700;
+        }
+        .badge-prestasi { background: #fef3c7; color: #92400e; }
+        .badge-kegiatan { background: #ccfbf1; color: #0f766e; }
+
+        /* Banner Sambutan Murid */
+        .welcome-banner {
+            background: linear-gradient(135deg, #0d9488, #0f766e);
+            color: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow);
+        }
+
+        .welcome-banner h2 {
+            color: white;
+            border: none;
+            margin-bottom: 4px;
+            padding: 0;
+            font-size: 1.2rem;
+        }
+
+        .welcome-banner p {
+            font-size: 0.88rem;
+            opacity: 0.9;
+        }
+
+        /* Toast Notifikasi */
+        .toast {
             position: fixed;
             bottom: 18px;
-            left: 50%;
-            transform: translateX(-50%);
+            right: 18px;
             background: #0f172a;
-            color: #ffffff;
+            color: white;
             padding: 10px 16px;
-            border-radius: 12px;
-            font-size: 0.85rem;
-            font-weight: 700;
-            z-index: 1000;
-            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
-            max-width: 90vw;
-            text-align: center;
+            border-radius: 10px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            z-index: 100;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.25s ease;
+            pointer-events: none;
         }
-        .hidden { display: none !important; }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
     </style>
 </head>
 <body>
-<div class="wrap">
-    <header class="box">
-        <div class="top">
-            <div>
-                <strong>TPA AL IKHLASH</strong>
-                <h1>Sistem Informasi</h1>
+
+    <div id="toast" class="toast">Tersimpan</div>
+
+    <!-- ================= 1. HALAMAN LOGIN ================= -->
+    <section id="view-login" class="login-screen">
+        <div class="login-card">
+            <div class="brand-header">
+                <div class="brand-icon">🕌</div>
+                <h1>TPA AL IKHLASH</h1>
+                <p>Portal Real-Time Murid & Admin</p>
             </div>
-            <div class="clock-box">
-                <div id="clock" class="clock">00:00:00</div>
-                <div id="date" class="date">-</div>
+
+            <div class="role-switch">
+                <button type="button" class="role-btn active" id="btn-role-murid" onclick="selectLoginRole('murid')">Portal Murid</button>
+                <button type="button" class="role-btn" id="btn-role-admin" onclick="selectLoginRole('admin')">Panel Admin</button>
+            </div>
+
+            <!-- Form Login Murid (Tanpa Google) -->
+            <form id="form-login-murid" onsubmit="handleMuridLogin(event)">
+                <label>Nama Murid</label>
+                <input type="text" id="login-user" placeholder="Masukkan nama murid..." required>
+
+                <label>Password</label>
+                <input type="password" id="login-pass" placeholder="Masukkan password..." required>
+
+                <button type="submit" class="btn btn-primary btn-block" style="margin-top: 6px;">Masuk ke Portal Murid</button>
+            </form>
+
+            <!-- Login Google Khusus Admin -->
+            <div id="box-login-admin" class="google-box hidden">
+                <p>Khusus Pengurus/Admin. Masuk menggunakan akun Google Admin yang terdaftar agar perubahan tersimpan secara real-time.</p>
+                <button type="button" class="btn-google" onclick="handleAdminGoogleLogin()">
+                    <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+                    <span>Login dengan Google Admin</span>
+                </button>
             </div>
         </div>
-        <div id="banner" class="banner hidden"></div>
+    </section>
+
+    <!-- ================= HEADER DASHBOARD ================= -->
+    <header id="app-header" class="hidden">
+        <h1>
+            <span>🕌 TPA AL IKHLASH</span>
+            <span class="role-pill" id="header-role-badge">MURID</span>
+            <span class="sync-badge" id="sync-status">● Real-Time</span>
+        </h1>
+        <button class="btn btn-danger btn-sm" onclick="logout()">Keluar</button>
     </header>
 
-    <!-- Menu Awal -->
-    <main id="view-home" class="box">
-        <h2>Pilih Akses</h2>
-        <div class="grid-2">
-            <button type="button" class="tile" onclick="openLogin('admin')">🔐 Admin</button>
-            <button type="button" class="tile" onclick="openLogin('murid')">📖 Murid</button>
-        </div>
-    </main>
-
-    <!-- Login Sandi -->
-    <section id="view-login" class="box hidden">
-        <h2 id="login-title">Masuk</h2>
-        <form id="login-form">
-            <label for="login-pass">Kata Sandi</label>
-            <input type="password" id="login-pass" placeholder="Masukkan sandi..." required>
-            <div class="row-btn">
-                <button type="button" class="btn-sec" onclick="showView('view-home')">Batal</button>
-                <button type="submit" class="btn-main">Masuk</button>
-            </div>
-        </form>
-        <div id="login-err" class="msg err hidden">Kata sandi salah.</div>
-    </section>
-
-    <!-- Dashboard Admin -->
-    <section id="view-admin" class="box hidden">
-        <h2>Panel Admin</h2>
-        <div class="grid-3">
-            <button type="button" class="tile" onclick="openAddMurid()">➕ Tambah Murid</button>
-            <button type="button" class="tile" onclick="openListMurid()">👥 Data Murid</button>
-            <button type="button" class="tile" onclick="openPengumuman()">📢 Pengumuman</button>
-            <button type="button" class="tile" onclick="openInfaqAdmin()">💰 Infaq & Kas</button>
-            <button type="button" class="tile" onclick="openPeringkatAdmin()">🏆 Peringkat</button>
-            <button type="button" class="tile" onclick="logout()">🚪 Keluar</button>
-        </div>
-    </section>
-
-    <!-- Tambah Murid -->
-    <section id="view-add-murid" class="box hidden">
-        <h2>Tambah Murid</h2>
-        <form id="add-murid-form">
-            <label for="murid-nama">Nama Murid</label>
-            <input type="text" id="murid-nama" placeholder="Nama lengkap" required>
-            <label for="murid-sandi">Sandi Murid</label>
-            <input type="text" id="murid-sandi" placeholder="Sandi masuk unik" required>
-            <div class="row-btn">
-                <button type="button" class="btn-sec" onclick="showView('view-admin')">Kembali</button>
-                <button type="submit" class="btn-main">Simpan</button>
-            </div>
-        </form>
-        <div id="add-murid-msg" class="msg hidden"></div>
-    </section>
-
-    <!-- Daftar Murid -->
-    <section id="view-list-murid" class="box hidden">
-        <h2>Data Murid</h2>
-        <input type="text" id="cari-murid" placeholder="Cari nama murid..." oninput="renderMuridList()">
-        <div id="murid-list" class="list"></div>
-        <button type="button" class="btn-full" onclick="showView('view-admin')">Kembali</button>
-    </section>
-
-    <!-- Edit Sandi Murid -->
-    <section id="view-edit-murid" class="box hidden">
-        <h2 id="edit-murid-title">Edit Sandi</h2>
-        <form id="edit-murid-form">
-            <input type="hidden" id="edit-murid-id">
-            <label for="edit-murid-pass">Sandi Baru</label>
-            <input type="text" id="edit-murid-pass" required>
-            <div class="row-btn">
-                <button type="button" class="btn-sec" onclick="openListMurid()">Batal</button>
-                <button type="submit" class="btn-main">Simpan</button>
-            </div>
-        </form>
-        <div id="edit-murid-msg" class="msg err hidden"></div>
-    </section>
-
-    <!-- Pengumuman -->
-    <section id="view-pengumuman" class="box hidden">
-        <h2>Pengumuman</h2>
-        <form id="pengumuman-form">
-            <label for="peng-teks">Teks Banner (Diam / Bergerak)</label>
-            <input type="text" id="peng-teks" placeholder="Kosongkan jika tidak ditampilkan">
-            <label for="peng-mode">Mode Banner</label>
-            <select id="peng-mode">
-                <option value="static">Diam</option>
-                <option value="marquee">Bergerak</option>
-            </select>
-            <label for="peng-judul">Judul Info Murid</label>
-            <input type="text" id="peng-judul" placeholder="Judul pengumuman di halaman murid">
-            <label for="peng-isi">Deskripsi Info Murid</label>
-            <textarea id="peng-isi" placeholder="Isi pengumuman untuk murid..."></textarea>
-            <div class="row-btn">
-                <button type="button" class="btn-sec" onclick="showView('view-admin')">Kembali</button>
-                <button type="submit" class="btn-main">Simpan</button>
-            </div>
-        </form>
-        <div id="peng-msg" class="msg hidden"></div>
-    </section>
-
-    <!-- Infaq & Rekap Keuangan Admin -->
-    <section id="view-infaq-admin" class="box hidden">
-        <h2>Rekapan Infaq & Keuangan</h2>
-        <div class="grid-2" style="margin-bottom:10px;">
-            <div>
-                <label for="infaq-murid">Pilih Murid</label>
-                <select id="infaq-murid" onchange="renderInfaqAdmin()"></select>
-            </div>
-            <div>
-                <label for="infaq-tahun">Tahun</label>
-                <div style="display:flex;gap:6px;">
-                    <select id="infaq-tahun" onchange="renderInfaqAdmin()" style="margin-bottom:0;"></select>
-                    <input type="number" id="infaq-tahun-baru" placeholder="2026" style="width:90px;margin-bottom:0;">
-                    <button type="button" class="btn-main" style="flex:none;" onclick="tambahTahunInfaq()">+ Tahun</button>
-                </div>
-            </div>
-        </div>
-        <div id="infaq-grid" class="grid-months"></div>
-        <button type="button" class="btn-main" style="width:100%;" onclick="simpanInfaqAdmin()">Simpan Infaq</button>
-
-        <hr style="margin:18px 0;border:none;border-top:1px solid #e2e8f0;">
-        <h3 style="font-size:1rem;margin-bottom:6px;">Ringkasan Keuangan</h3>
-        <div class="month-card" style="margin-bottom:10px;">
-            <strong>Tambah Pemasukan / Pengeluaran</strong>
-            <div class="grid-2" style="gap:10px;">
-                <div>
-                    <label for="keu-jenis">Jenis</label>
-                    <select id="keu-jenis" style="margin-bottom:8px;">
-                        <option value="masuk">Pemasukan</option>
-                        <option value="keluar">Pengeluaran</option>
-                    </select>
-                </div>
-                <div>
-                    <label for="keu-nominal">Nominal (Rp)</label>
-                    <input type="number" id="keu-nominal" min="0" step="any" placeholder="Contoh: 50000" style="margin-bottom:8px;">
-                </div>
-            </div>
-            <label for="keu-ket">Keterangan</label>
-            <input type="text" id="keu-ket" placeholder="Contoh: Donasi kegiatan / Beli alat tulis" style="margin-bottom:8px;">
-            <button type="button" class="btn-main" style="width:100%;" onclick="tambahKeuangan()">+ Simpan Item</button>
-            <div id="keu-list" class="keu-entry-list"></div>
-        </div>
-
-        <div class="finance-summary-grid">
-            <div class="fin-card">
-                <div class="fin-label">Jumlah Infaq</div>
-                <div id="sum-infaq" class="fin-val">Rp 0</div>
-            </div>
-            <div class="fin-card">
-                <div class="fin-label">Pemasukan</div>
-                <div id="sum-pemasukan" class="fin-val">Rp 0</div>
-            </div>
-            <div class="fin-card">
-                <div class="fin-label">Pengeluaran</div>
-                <div id="sum-pengeluaran" class="fin-val">Rp 0</div>
-            </div>
-            <div class="fin-card total">
-                <div class="fin-label">Total Keseluruhan</div>
-                <div id="sum-total" class="fin-val">Rp 0</div>
-            </div>
-        </div>
-
-        <div id="infaq-msg" class="msg hidden"></div>
-        <button type="button" class="btn-full" onclick="showView('view-admin')">Kembali</button>
-    </section>
-
-    <!-- Dashboard Murid -->
-    <section id="view-murid" class="box hidden">
-        <h2 id="murid-salam">Area Murid</h2>
-        <div class="grid-murid">
-            <button type="button" class="tile" onclick="openMuridInfaqMenu()">💰 Rekapan Infaq Saya</button>
-            <button type="button" class="tile" onclick="openMuridPeringkatMenu()">🏆 Peringkat Murid</button>
-        </div>
-
-        <div id="murid-info-box" class="month-card hidden" style="margin-bottom:12px;">
-            <strong id="murid-info-judul"></strong>
-            <div id="murid-info-isi" style="font-size:0.9rem;white-space:pre-wrap;"></div>
-        </div>
-
-        <button type="button" class="btn-full" onclick="logout()">Keluar</button>
-    </section>
-
-    <!-- Peringkat Admin -->
-    <section id="view-peringkat-admin" class="box hidden">
-        <h2>Peringkat & Skor Murid</h2>
-        <div class="month-card" style="margin-bottom:14px;">
-            <strong>Tambah Catatan Skor Murid</strong>
-            <form id="skor-form">
-                <label for="skor-murid">Pilih Murid</label>
-                <select id="skor-murid" onchange="renderSkorRiwayatAdmin()"></select>
-                <div class="grid-2" style="gap:10px;">
-                    <div>
-                        <label for="skor-nilai">Perubahan Skor</label>
-                        <input type="number" id="skor-nilai" step="1" placeholder="Contoh: 10 atau -5" required>
-                    </div>
-                    <div>
-                        <label for="skor-ket">Keterangan</label>
-                        <input type="text" id="skor-ket" placeholder="Contoh: Setoran hafalan juz 30" required>
-                    </div>
-                </div>
-                <div class="row-btn">
-                    <button type="submit" class="btn-main">+ Tambah Skor</button>
-                </div>
-            </form>
-            <div id="skor-msg" class="msg hidden"></div>
-            <div style="margin-top:12px;">
-                <strong id="skor-riwayat-judul" style="font-size:0.82rem;color:#334155;">Riwayat Skor Murid</strong>
-                <div id="skor-riwayat-list" class="list" style="margin-top:6px;margin-bottom:0;"></div>
-            </div>
-        </div>
-        <div id="peringkat-admin-list" class="list"></div>
-        <button type="button" class="btn-full" onclick="showView('view-admin')">Kembali</button>
-    </section>
-
-    <!-- Menu Rekapan Infaq Saya (Murid) -->
-    <section id="view-murid-infaq" class="box hidden">
-        <h2>Rekapan Infaq Saya</h2>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
-            <strong id="murid-infaq-nama">Murid</strong>
-            <select id="murid-tahun" onchange="renderMuridInfaq()" style="width:auto;margin-bottom:0;padding:6px 10px;"></select>
-        </div>
-        <div id="murid-infaq-list" class="grid-months" style="margin:0;"></div>
-        <button type="button" class="btn-full" onclick="showView('view-murid')">Kembali</button>
-    </section>
-    <!-- Peringkat Murid -->
-    <section id="view-murid-peringkat" class="box hidden">
-        <h2>Peringkat Murid</h2>
-        <div id="peringkat-murid-list" class="list"></div>
-
-        <hr style="margin:16px 0;border:none;border-top:1px solid #e2e8f0;">
-        <div class="month-card" style="margin-bottom:10px;">
-            <strong id="murid-skor-riwayat-judul">Riwayat Skor Saya</strong>
-            <div id="murid-skor-riwayat-list" class="list" style="margin-top:6px;margin-bottom:0;"></div>
-        </div>
-
-        <button type="button" class="btn-full" onclick="showView('view-murid')">Kembali</button>
-    </section>
-
-    <!-- Modal Peringatan / Konfirmasi Tindakan Admin -->
-    <div id="admin-alert-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
-        <div class="modal-card">
-            <div id="admin-modal-title" class="modal-title">Peringatan Perubahan</div>
-            <div id="admin-modal-desc" class="modal-desc"></div>
-            <div class="row-btn">
-                <button type="button" id="admin-modal-cancel" class="btn-sec">Batal</button>
-                <button type="button" id="admin-modal-confirm" class="btn-main">Lanjutkan</button>
-            </div>
-        </div>
+    <!-- PENGUMUMAN BERJALAN -->
+    <div id="app-ticker" class="ticker-wrap hidden">
+        <div class="ticker-text" id="ticker-content">Memuat pengumuman...</div>
     </div>
 
-    <!-- Pemberitahuan Singkat Hasil Aksi -->
-    <div id="toast-notif" class="toast-bar hidden"></div>
-</div>
+    <main id="app-main" class="hidden">
+        <!-- ================= 2. PORTAL MURID ================= -->
+        <section id="view-murid" class="hidden">
+            <div class="welcome-banner">
+                <h2 id="murid-welcome">Assalamu'alaikum, Murid</h2>
+                <p id="murid-kelas-info">Kelas -</p>
+            </div>
 
-<script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+            <div class="card">
+                <h2>📢 Pengumuman Terbaru</h2>
+                <p id="murid-announcement-box" style="font-size: 0.92rem; line-height: 1.6; color: var(--text);"></p>
+            </div>
 
-   const firebaseConfig = {
-  apiKey: "AIzaSyC-O-dtKTbzHZGJ27Q7QVLmhruBOV6F3MY",
-  authDomain: "tpa-al-ikhlash-d46b4.firebaseapp.com",
-  projectId: "tpa-al-ikhlash-d46b4",
-  storageBucket: "tpa-al-ikhlash-d46b4.firebasestorage.app",
-  messagingSenderId: "427772685702",
-  appId: "1:427772685702:web:eeff41c97aa3d3ebf19007"
+            <div class="card">
+                <h2>💳 Informasi Pembayaran Infaq Saya</h2>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Tahun</th>
+                                <th>Bulan</th>
+                                <th>Nominal</th>
+                                <th>Keterangan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="murid-infaq-table"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>🏆 Galeri Kegiatan & Prestasi</h2>
+                <div class="gallery-grid" id="murid-gallery"></div>
+            </div>
+        </section>
+
+        <!-- ================= 3. PANEL ADMIN ================= -->
+        <section id="view-admin" class="hidden">
+            <div class="grid-menu">
+                <div class="menu-box active" onclick="switchAdminTab('tab-murid', this)">
+                    <span class="icon">👥</span>
+                    <span>Data Murid</span>
+                </div>
+                <div class="menu-box" onclick="switchAdminTab('tab-infaq', this)">
+                    <span class="icon">💰</span>
+                    <span>Pembayaran Infaq</span>
+                </div>
+                <div class="menu-box" onclick="switchAdminTab('tab-keuangan', this)">
+                    <span class="icon">📊</span>
+                    <span>Laporan Kas</span>
+                </div>
+                <div class="menu-box" onclick="switchAdminTab('tab-galeri', this)">
+                    <span class="icon">🏆</span>
+                    <span>Galeri & Prestasi</span>
+                </div>
+                <div class="menu-box" onclick="switchAdminTab('tab-pengumuman', this)">
+                    <span class="icon">📢</span>
+                    <span>Pengumuman</span>
+                </div>
+            </div>
+
+            <!-- TAB 1: KELOLA DATA MURID -->
+            <div id="tab-murid" class="admin-tab card">
+                <h2>👥 Kelola Data Murid</h2>
+                <form onsubmit="saveMurid(event)">
+                    <input type="hidden" id="edit-murid-id">
+                    <div class="form-row">
+                        <div>
+                            <label>Nama Murid</label>
+                            <input type="text" id="murid-nama" placeholder="Contoh: Ahmad" required>
+                        </div>
+                        <div>
+                            <label>Kelas / Kelompok</label>
+                            <input type="text" id="murid-kelas" placeholder="Contoh: Kelas A" required>
+                        </div>
+                        <div>
+                            <label>Password Login</label>
+                            <input type="text" id="murid-pass" placeholder="Password unik murid" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary" id="btn-save-murid">Tambah Murid</button>
+                    <button type="button" class="btn btn-light hidden" id="btn-cancel-murid" onclick="resetMuridForm()">Batal Edit</button>
+                </form>
+
+                <div class="table-responsive" style="margin-top: 16px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nama</th>
+                                <th>Kelas</th>
+                                <th>Password</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-murid-table"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 2: KELOLA PEMBAYARAN INFAQ -->
+            <div id="tab-infaq" class="admin-tab card hidden">
+                <h2>💰 Kelola Pembayaran Infaq</h2>
+                <form onsubmit="addInfaq(event)">
+                    <div class="form-row">
+                        <div>
+                            <label>Pilih Murid</label>
+                            <select id="infaq-murid-select" required></select>
+                        </div>
+                        <div>
+                            <label>Bulan</label>
+                            <select id="infaq-bulan" required>
+                                <option value="Januari">Januari</option>
+                                <option value="Februari">Februari</option>
+                                <option value="Maret">Maret</option>
+                                <option value="April">April</option>
+                                <option value="Mei">Mei</option>
+                                <option value="Juni">Juni</option>
+                                <option value="Juli">Juli</option>
+                                <option value="Agustus">Agustus</option>
+                                <option value="September">September</option>
+                                <option value="Oktober">Oktober</option>
+                                <option value="November">November</option>
+                                <option value="Desember">Desember</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Tahun</label>
+                            <input type="number" id="infaq-tahun" value="2026" required>
+                        </div>
+                        <div>
+                            <label>Nominal (Rp)</label>
+                            <input type="number" id="infaq-nominal" placeholder="50000" required>
+                        </div>
+                    </div>
+                    <label>Keterangan (Opsional)</label>
+                    <input type="text" id="infaq-ket" placeholder="Catatan tambahan...">
+                    <button type="submit" class="btn btn-primary">Simpan Pembayaran</button>
+                </form>
+
+                <div class="table-responsive" style="margin-top: 16px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nama Murid</th>
+                                <th>Bulan / Tahun</th>
+                                <th>Nominal</th>
+                                <th>Keterangan</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-infaq-table"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 3: LAPORAN PEMASUKAN & PENGELUARAN -->
+            <div id="tab-keuangan" class="admin-tab card hidden">
+                <h2>📊 Laporan Pemasukan & Pengeluaran</h2>
+                <div class="stat-grid">
+                    <div class="stat-box">
+                        <small>Total Infaq Murid</small>
+                        <strong id="stat-infaq" style="color: var(--primary);">Rp 0</strong>
+                    </div>
+                    <div class="stat-box">
+                        <small>Pemasukan Lainnya</small>
+                        <strong id="stat-masuk" style="color: var(--success);">Rp 0</strong>
+                    </div>
+                    <div class="stat-box">
+                        <small>Total Pengeluaran</small>
+                        <strong id="stat-keluar" style="color: var(--danger);">Rp 0</strong>
+                    </div>
+                    <div class="stat-box" style="background: #f0fdfa; border-color: #99f6e4;">
+                        <small>Saldo Akhir Kas</small>
+                        <strong id="stat-saldo" style="color: var(--primary-dark);">Rp 0</strong>
+                    </div>
+                </div>
+
+                <form onsubmit="addKas(event)">
+                    <div class="form-row">
+                        <div>
+                            <label>Jenis Transaksi</label>
+                            <select id="kas-jenis" required>
+                                <option value="masuk">Pemasukan Lainnya</option>
+                                <option value="keluar">Pengeluaran</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Tanggal</label>
+                            <input type="date" id="kas-tanggal" required>
+                        </div>
+                        <div>
+                            <label>Nominal (Rp)</label>
+                            <input type="number" id="kas-nominal" placeholder="100000" required>
+                        </div>
+                    </div>
+                    <label>Deskripsi Transaksi</label>
+                    <input type="text" id="kas-ket" placeholder="Contoh: Donasi donatur / Beli perlengkapan belajar" required>
+                    <button type="submit" class="btn btn-primary">Catat Transaksi</button>
+                </form>
+
+                <div class="table-responsive" style="margin-top: 16px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Tanggal</th>
+                                <th>Jenis</th>
+                                <th>Deskripsi</th>
+                                <th>Nominal</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-kas-table"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 4: KELOLA GALERI & PRESTASI -->
+            <div id="tab-galeri" class="admin-tab card hidden">
+                <h2>🏆 Kelola Galeri & Prestasi</h2>
+                <form onsubmit="addGaleri(event)">
+                    <div class="form-row">
+                        <div>
+                            <label>Kategori</label>
+                            <select id="galeri-kategori" required>
+                                <option value="Prestasi">Prestasi</option>
+                                <option value="Kegiatan">Kegiatan</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Judul</label>
+                            <input type="text" id="galeri-judul" placeholder="Judul prestasi atau kegiatan" required>
+                        </div>
+                    </div>
+                    <label>Link / URL Gambar</label>
+                    <input type="url" id="galeri-img" placeholder="https://..." required>
+                    <label>Deskripsi Singkat</label>
+                    <textarea id="galeri-desk" rows="2" placeholder="Ceritakan secara singkat..." required></textarea>
+                    <button type="submit" class="btn btn-primary">Simpan ke Galeri</button>
+                </form>
+
+                <div class="gallery-grid" id="admin-galeri-list" style="margin-top: 16px;"></div>
+            </div>
+
+            <!-- TAB 5: ATUR PENGUMUMAN -->
+            <div id="tab-pengumuman" class="admin-tab card hidden">
+                <h2>📢 Atur Pengumuman Murid</h2>
+                <form onsubmit="savePengumuman(event)">
+                    <label>Teks Pengumuman (Tampil di Teks Berjalan & Kotak Pengumuman Murid)</label>
+                    <textarea id="input-pengumuman-murid" rows="4" required></textarea>
+                    <button type="submit" class="btn btn-primary">Simpan Pengumuman</button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // ================= KONFIGURASI FIREBASE (WAJIB DIISI) =================
+        // Ambil nilai ini dari Firebase Console > Project Settings > Your apps
+        const firebaseConfig = {
+  apiKey: "AIzaSyBG0m87jzWCIN2jr-07DduiWYw50SVfBJM",
+  authDomain: "tpa-al-ikhlash-a62ff.firebaseapp.com",
+  databaseURL: "https://tpa-al-ikhlash-a62ff-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "tpa-al-ikhlash-a62ff",
+  storageBucket: "tpa-al-ikhlash-a62ff.firebasestorage.app",
+  messagingSenderId: "233346887125",
+  appId: "1:233346887125:web:db5b7dcf2ba8fd45e8615c"
 };
 
-    const isFirebaseConfigured = Boolean(
-        firebaseConfig.apiKey &&
-        !firebaseConfig.apiKey.startsWith("ISI_") &&
-        firebaseConfig.databaseURL &&
-        !firebaseConfig.databaseURL.includes("ISI_PROJECT")
-    );
+        // Opsional: Isi email Google Admin Anda agar akun Google lain langsung ditolak di layar login
+        const ADMIN_GOOGLE_EMAIL = "haikalsahdan891@gmail.com"; // Contoh: "admin.tpa@gmail.com" (kosongkan jika dicek lewat Firebase Rules UID)
 
-    let db = null;
-    if (isFirebaseConfigured) {
-        const app = initializeApp(firebaseConfig);
-        db = getDatabase(app);
-    }
-
-    const mem = {};
-    const store = {
-        get(k) {
-            if (Object.prototype.hasOwnProperty.call(mem, k)) return mem[k];
-            try {
-                const v = window.localStorage.getItem(k);
-                if (v !== null) mem[k] = v;
-                return v;
-            } catch (_) {
-                return null;
-            }
-        },
-        set(k, v) {
-            const strVal = String(v);
-            mem[k] = strVal;
-            try { window.localStorage.setItem(k, strVal); } catch (_) {}
-            if (db) {
-                set(ref(db, "tpa_al_ikhlash/" + k), strVal).catch(() => {});
-            }
+        const IS_FIREBASE_READY = !firebaseConfig.apiKey.includes("ISI_API_KEY");
+        if (IS_FIREBASE_READY && !firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
         }
-    };
 
-    const KEY = {
-        ADMIN: 'tpa_s_admin',
-        MURID: 'tpa_s_murid',
-        PENG: 'tpa_s_peng',
-        INFAQ: 'tpa_s_infaq',
-        KEU: 'tpa_s_keu',
-        SKOR: 'tpa_s_skor'
-    };
+        const DB_URL = firebaseConfig.databaseURL.replace(/\/$/, "") + "/portal.json";
 
-    const BULAN = [
-        'Januari','Februari','Maret','April','Mei','Juni',
-        'Juli','Agustus','September','Oktober','November','Desember'
-    ];
-
-    function getAdminPass() { return store.get(KEY.ADMIN) || 'admin123'; }
-    function getMuridList() {
-        const raw = store.get(KEY.MURID);
-        return raw ? JSON.parse(raw) : [{ id: '1', nama: 'Contoh Murid', sandi: 'murid123' }];
-    }
-    function saveMuridList(list) { store.set(KEY.MURID, JSON.stringify(list)); }
-    function getPeng() {
-        const raw = store.get(KEY.PENG);
-        return raw ? JSON.parse(raw) : { teks: '', mode: 'static', judul: '', isi: '' };
-    }
-    function savePeng(obj) { store.set(KEY.PENG, JSON.stringify(obj)); }
-    function getInfaqAll() { const raw = store.get(KEY.INFAQ); return raw ? JSON.parse(raw) : {}; }
-    function saveInfaqAll(obj) { store.set(KEY.INFAQ, JSON.stringify(obj)); }
-    function getKeuList() {
-        const raw = store.get(KEY.KEU);
-        if (!raw) return [];
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-            return parsed.map(item => ({
-                id: item.id || String(Math.random()),
-                jenis: item.jenis === 'keluar' ? 'keluar' : 'masuk',
-                nominal: Number(item.nominal) || 0,
-                ket: item.ket || 'Tanpa keterangan'
-            }));
-        }
-        const migrated = [];
-        if (Number(parsed.pemasukan) > 0) {
-            migrated.push({ id: 'legacy_masuk', jenis: 'masuk', nominal: Number(parsed.pemasukan), ket: 'Pemasukan awal' });
-        }
-        if (Number(parsed.pengeluaran) > 0) {
-            migrated.push({ id: 'legacy_keluar', jenis: 'keluar', nominal: Number(parsed.pengeluaran), ket: 'Pengeluaran awal' });
-        }
-        return migrated;
-    }
-    function saveKeuList(arr) {
-        store.set(KEY.KEU, JSON.stringify(arr));
-    }
-    function getSkorAll() { const raw = store.get(KEY.SKOR); return raw ? JSON.parse(raw) : {}; }
-    function saveSkorAll(obj) { store.set(KEY.SKOR, JSON.stringify(obj)); }
-
-    function tickClock() {
-        const d = new Date();
-        document.getElementById('clock').textContent = d.toLocaleTimeString('id-ID', { hour12: false });
-        document.getElementById('date').textContent = d.toLocaleDateString('id-ID', {
-            weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-        });
-    }
-    setInterval(tickClock, 1000);
-    tickClock();
-
-    function renderBanner() {
-        const p = getPeng();
-        const el = document.getElementById('banner');
-        if (!p.teks || !p.teks.trim()) {
-            el.classList.add('hidden');
-            el.innerHTML = '';
-            return;
-        }
-        el.classList.remove('hidden');
-        if (p.mode === 'marquee') {
-            el.innerHTML = '<span class="marquee-text"></span>';
-            el.querySelector('.marquee-text').textContent = p.teks;
-        } else {
-            el.textContent = p.teks;
-        }
-    }
-    renderBanner();
-
-    let roleAktif = '';
-    let muridAktif = null;
-
-    const ALL_VIEWS = [
-        'view-home','view-login','view-admin','view-add-murid',
-        'view-list-murid','view-edit-murid','view-pengumuman',
-        'view-infaq-admin','view-peringkat-admin','view-murid','view-murid-infaq','view-murid-peringkat'
-    ];
-
-    function showView(id) {
-        ALL_VIEWS.forEach(v => document.getElementById(v).classList.add('hidden'));
-        document.getElementById(id).classList.remove('hidden');
-    }
-
-    function isVisible(id) {
-        const el = document.getElementById(id);
-        return el && !el.classList.contains('hidden');
-    }
-
-    function openLogin(role) {
-        roleAktif = role;
-        document.getElementById('login-title').textContent = role === 'admin' ? 'Masuk Admin' : 'Masuk Murid';
-        document.getElementById('login-pass').value = '';
-        document.getElementById('login-err').classList.add('hidden');
-        showView('view-login');
-        document.getElementById('login-pass').focus();
-    }
-
-    document.getElementById('login-form').addEventListener('submit', function(e) {
-        e.preventDefault();
-        const sandi = document.getElementById('login-pass').value.trim();
-        if (roleAktif === 'admin') {
-            if (sandi === getAdminPass()) {
-                showView('view-admin');
-            } else {
-                document.getElementById('login-err').classList.remove('hidden');
-            }
-        } else if (roleAktif === 'murid') {
-            const ketemu = getMuridList().find(m => m.sandi === sandi);
-            if (ketemu) {
-                muridAktif = ketemu;
-                renderMuridDashboard();
-                showView('view-murid');
-            } else {
-                document.getElementById('login-err').classList.remove('hidden');
-            }
-        }
-    });
-
-    function logout() {
-        roleAktif = '';
-        muridAktif = null;
-        showView('view-home');
-    }
-
-    let pendingAdminConfirm = null;
-    let toastTimer = null;
-
-    function tampilkanPemberitahuan(teks) {
-        const el = document.getElementById('toast-notif');
-        if (!el) return;
-        el.textContent = teks;
-        el.classList.remove('hidden');
-        if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-            el.classList.add('hidden');
-        }, 2600);
-    }
-
-    function mintaPeringatanAdmin(judul, pesan, onConfirm, isDestructive = false) {
-        const modal = document.getElementById('admin-alert-modal');
-        const titleEl = document.getElementById('admin-modal-title');
-        const descEl = document.getElementById('admin-modal-desc');
-        const confirmBtn = document.getElementById('admin-modal-confirm');
-
-        titleEl.textContent = judul || 'Peringatan Perubahan';
-        descEl.textContent = pesan || 'Apakah Anda yakin ingin melanjutkan perubahan data ini?';
-        confirmBtn.style.background = isDestructive ? '#be123c' : '#0f766e';
-        confirmBtn.textContent = isDestructive ? 'Ya, Hapus' : 'Ya, Simpan';
-
-        pendingAdminConfirm = onConfirm;
-        modal.classList.remove('hidden');
-    }
-
-    function tutupPeringatanAdmin() {
-        pendingAdminConfirm = null;
-        document.getElementById('admin-alert-modal').classList.add('hidden');
-    }
-
-    document.getElementById('admin-modal-cancel').addEventListener('click', tutupPeringatanAdmin);
-    document.getElementById('admin-modal-confirm').addEventListener('click', function() {
-        const fn = pendingAdminConfirm;
-        tutupPeringatanAdmin();
-        if (typeof fn === 'function') fn();
-    });
-    document.getElementById('admin-alert-modal').addEventListener('click', function(e) {
-        if (e.target === this) tutupPeringatanAdmin();
-    });
-
-    function openAddMurid() {
-        document.getElementById('add-murid-form').reset();
-        document.getElementById('add-murid-msg').textContent = '';
-        showView('view-add-murid');
-    }
-
-    document.getElementById('add-murid-form').addEventListener('submit', function(e) {
-        e.preventDefault();
-        const formEl = this;
-        const nama = document.getElementById('murid-nama').value.trim();
-        const sandi = document.getElementById('murid-sandi').value.trim();
-        const msg = document.getElementById('add-murid-msg');
-        const list = getMuridList();
-        if (list.some(m => m.sandi === sandi)) {
-            msg.textContent = 'Sandi sudah dipakai murid lain.';
-            msg.className = 'msg err';
-            msg.classList.remove('hidden');
-            return;
-        }
-        mintaPeringatanAdmin(
-            'Konfirmasi Tambah Murid',
-            `Anda akan menambahkan murid baru:
-Nama: ${nama}
-Sandi: ${sandi}`,
-            () => {
-                const latest = getMuridList();
-                latest.push({ id: String(Date.now()), nama, sandi });
-                saveMuridList(latest);
-                formEl.reset();
-                msg.textContent = 'Murid tersimpan.';
-                msg.className = 'msg';
-                msg.classList.remove('hidden');
-                tampilkanPemberitahuan(`Pemberitahuan: Murid "${nama}" berhasil ditambahkan.`);
-            },
-            false
-        );
-    });
-
-    function openListMurid() {
-        document.getElementById('cari-murid').value = '';
-        renderMuridList();
-        showView('view-list-murid');
-    }
-
-    function renderMuridList() {
-        const q = document.getElementById('cari-murid').value.trim().toLowerCase();
-        const box = document.getElementById('murid-list');
-        box.innerHTML = '';
-        const items = getMuridList().filter(m => m.nama.toLowerCase().includes(q));
-        if (!items.length) {
-            box.innerHTML = '<div class="item">Belum ada data murid.</div>';
-            return;
-        }
-        items.forEach(m => {
-            const row = document.createElement('div');
-            row.className = 'item';
-
-            const info = document.createElement('div');
-            const nameEl = document.createElement('strong');
-            nameEl.textContent = m.nama;
-            const passWrap = document.createElement('div');
-            passWrap.style.fontSize = '0.8rem';
-            passWrap.style.color = '#64748b';
-            passWrap.textContent = 'Sandi: ';
-            const passSpan = document.createElement('span');
-            passSpan.textContent = m.sandi;
-            passWrap.appendChild(passSpan);
-            info.appendChild(nameEl);
-            info.appendChild(passWrap);
-
-            const actions = document.createElement('div');
-            actions.style.display = 'flex';
-            actions.style.gap = '6px';
-            actions.style.alignItems = 'center';
-
-            const editBtn = document.createElement('button');
-            editBtn.type = 'button';
-            editBtn.className = 'btn-main';
-            editBtn.style.flex = 'none';
-            editBtn.textContent = 'Edit Sandi';
-            editBtn.onclick = () => openEditMurid(m.id);
-
-            const delBtn = document.createElement('button');
-            delBtn.type = 'button';
-            delBtn.className = 'btn-del-mini';
-            delBtn.style.padding = '8px 10px';
-            delBtn.style.fontSize = '0.82rem';
-            delBtn.style.borderRadius = '10px';
-            delBtn.textContent = 'Hapus';
-            delBtn.onclick = () => hapusMurid(m.id);
-
-            actions.appendChild(editBtn);
-            actions.appendChild(delBtn);
-
-            row.appendChild(info);
-            row.appendChild(actions);
-            box.appendChild(row);
-        });
-    }
-
-    function hapusMurid(id) {
-        const target = getMuridList().find(m => m.id === id);
-        if (!target) return;
-        mintaPeringatanAdmin(
-            'Peringatan Hapus Murid',
-            `Menghapus murid "${target.nama}" juga akan menghapus data infaq dan riwayat skor terkait. Lanjutkan?`,
-            () => {
-                const updatedMurid = getMuridList().filter(m => m.id !== id);
-                saveMuridList(updatedMurid);
-
-                const infaqAll = getInfaqAll();
-                if (Object.prototype.hasOwnProperty.call(infaqAll, id)) {
-                    delete infaqAll[id];
-                    saveInfaqAll(infaqAll);
+        const defaultData = {
+            murid: [
+                { id: 1, nama: "Ahmad", kelas: "Kelas A", pass: "123" },
+                { id: 2, nama: "Fatimah", kelas: "Kelas B", pass: "456" }
+            ],
+            infaq: [
+                { id: 101, muridId: 1, bulan: "Januari", tahun: "2026", nominal: 50000, ket: "Infaq bulanan" },
+                { id: 102, muridId: 1, bulan: "Februari", tahun: "2026", nominal: 50000, ket: "Infaq bulanan" }
+            ],
+            kas: [
+                { id: 201, jenis: "masuk", tanggal: "2026-01-10", nominal: 500000, ket: "Donasi Donatur Tetap" },
+                { id: 202, jenis: "keluar", tanggal: "2026-01-15", nominal: 150000, ket: "Beli Alat Tulis & Buku" }
+            ],
+            galeri: [
+                {
+                    id: 301,
+                    kategori: "Prestasi",
+                    judul: "Juara 1 Lomba Tahfidz Tingkat Kecamatan",
+                    img: "https://images.unsplash.com/photo-1577896851231-70ef18881754?auto=format&fit=crop&w=500&q=60",
+                    desk: "Alhamdulillah ananda Ahmad meraih juara pertama."
+                },
+                {
+                    id: 302,
+                    kategori: "Kegiatan",
+                    judul: "Kegiatan Belajar Bersama & Praktek Ibadah",
+                    img: "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=500&q=60",
+                    desk: "Suasana kegiatan belajar rutin setiap sore."
                 }
-
-                const skorAll = getSkorAll();
-                if (Object.prototype.hasOwnProperty.call(skorAll, id)) {
-                    delete skorAll[id];
-                    saveSkorAll(skorAll);
-                }
-
-                tampilkanPemberitahuan(`Pemberitahuan: Murid "${target.nama}" telah dihapus.`);
-
-                if (muridAktif && muridAktif.id === id) {
-                    muridAktif = null;
-                    if (isVisible('view-murid') || isVisible('view-murid-infaq') || isVisible('view-murid-peringkat')) {
-                        showView('view-home');
-                        return;
-                    }
-                }
-
-                renderMuridList();
-            },
-            true
-        );
-    }
-
-    function openEditMurid(id) {
-        const m = getMuridList().find(x => x.id === id);
-        if (!m) return;
-        document.getElementById('edit-murid-id').value = m.id;
-        document.getElementById('edit-murid-title').textContent = 'Edit Sandi - ' + m.nama;
-        document.getElementById('edit-murid-pass').value = m.sandi;
-        document.getElementById('edit-murid-msg').classList.add('hidden');
-        showView('view-edit-murid');
-    }
-
-    document.getElementById('edit-murid-form').addEventListener('submit', function(e) {
-        e.preventDefault();
-        const id = document.getElementById('edit-murid-id').value;
-        const baru = document.getElementById('edit-murid-pass').value.trim();
-        const list = getMuridList();
-        const target = list.find(m => m.id === id);
-        if (!target) return;
-        if (list.some(m => m.id !== id && m.sandi === baru)) {
-            const err = document.getElementById('edit-murid-msg');
-            err.textContent = 'Sandi sudah dipakai murid lain.';
-            err.classList.remove('hidden');
-            return;
-        }
-        mintaPeringatanAdmin(
-            'Konfirmasi Edit Sandi',
-            `Ubah kata sandi untuk murid "${target.nama}" menjadi "${baru}"?`,
-            () => {
-                const latest = getMuridList();
-                const idx = latest.findIndex(m => m.id === id);
-                if (idx !== -1) {
-                    latest[idx].sandi = baru;
-                    saveMuridList(latest);
-                }
-                tampilkanPemberitahuan(`Pemberitahuan: Sandi "${target.nama}" diperbarui.`);
-                openListMurid();
-            },
-            false
-        );
-    });
-
-    function openPengumuman() {
-        const p = getPeng();
-        document.getElementById('peng-teks').value = p.teks || '';
-        document.getElementById('peng-mode').value = p.mode || 'static';
-        document.getElementById('peng-judul').value = p.judul || '';
-        document.getElementById('peng-isi').value = p.isi || '';
-        document.getElementById('peng-msg').textContent = '';
-        showView('view-pengumuman');
-    }
-
-    document.getElementById('pengumuman-form').addEventListener('submit', function(e) {
-        e.preventDefault();
-        const payload = {
-            teks: document.getElementById('peng-teks').value.trim(),
-            mode: document.getElementById('peng-mode').value,
-            judul: document.getElementById('peng-judul').value.trim(),
-            isi: document.getElementById('peng-isi').value.trim()
+            ],
+            pengumuman: "Harap membawa buku catatan masing-masing pada pertemuan hari Jumat mendatang."
         };
-        mintaPeringatanAdmin(
-            'Konfirmasi Pengumuman',
-            'Simpan dan tampilkan perubahan pengumuman ini kepada pengguna?',
-            () => {
-                savePeng(payload);
-                renderBanner();
-                const msg = document.getElementById('peng-msg');
-                msg.textContent = 'Pengumuman disimpan.';
-                msg.classList.remove('hidden');
-                tampilkanPemberitahuan('Pemberitahuan: Pengumuman berhasil diperbarui.');
-            },
-            false
-        );
-    });
 
-    function parseNominalFromCatatan(catatan) {
-        if (!catatan) return 0;
-        const cleaned = String(catatan).replace(/[^0-9.,-]/g, '');
-        if (!cleaned) return 0;
-        const normalized = cleaned.replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.');
-        const num = Number(normalized);
-        return isNaN(num) ? 0 : num;
-    }
-
-    function hitungTotalInfaq() {
-        const all = getInfaqAll();
-        let total = 0;
-        Object.keys(all).forEach(mid => {
-            const thnMap = all[mid] || {};
-            Object.keys(thnMap).forEach(thn => {
-                const bulanMap = thnMap[thn] || {};
-                Object.keys(bulanMap).forEach(b => {
-                    const entry = bulanMap[b];
-                    if (entry && typeof entry === 'object') {
-                        total += parseNominalFromCatatan(entry.catatan);
-                    }
-                });
-            });
-        });
-        return total;
-    }
-
-    function formatRupiah(val) {
-        const n = Number(val) || 0;
-        return (n < 0 ? '-Rp ' : 'Rp ') + Math.abs(n).toLocaleString('id-ID');
-    }
-
-    function renderKeuList() {
-        const box = document.getElementById('keu-list');
-        if (!box) return;
-        const arr = getKeuList();
-        box.innerHTML = '';
-        if (!arr.length) {
-            box.innerHTML = '<div class="keu-entry-item"><span style="color:#64748b;">Belum ada catatan pemasukan atau pengeluaran.</span></div>';
-            return;
-        }
-        arr.forEach(item => {
-            const row = document.createElement('div');
-            row.className = 'keu-entry-item';
-
-            const left = document.createElement('div');
-            const badge = document.createElement('span');
-            badge.className = 'keu-badge ' + (item.jenis === 'keluar' ? 'keluar' : 'masuk');
-            badge.textContent = item.jenis === 'keluar' ? 'Pengeluaran' : 'Pemasukan';
-            const ketEl = document.createElement('strong');
-            ketEl.textContent = item.ket || 'Tanpa keterangan';
-            left.appendChild(badge);
-            left.appendChild(ketEl);
-
-            const right = document.createElement('div');
-            right.style.display = 'flex';
-            right.style.alignItems = 'center';
-            right.style.gap = '8px';
-
-            const nomEl = document.createElement('span');
-            nomEl.style.fontWeight = '800';
-            nomEl.style.color = item.jenis === 'keluar' ? '#be123c' : '#0f766e';
-            nomEl.textContent = (item.jenis === 'keluar' ? '- ' : '+ ') + formatRupiah(item.nominal);
-
-            const delBtn = document.createElement('button');
-            delBtn.type = 'button';
-            delBtn.className = 'btn-del-mini';
-            delBtn.textContent = 'Hapus';
-            delBtn.onclick = () => hapusKeuangan(item.id);
-
-            right.appendChild(nomEl);
-            right.appendChild(delBtn);
-
-            row.appendChild(left);
-            row.appendChild(right);
-            box.appendChild(row);
-        });
-    }
-
-    function renderRingkasanKeuangan() {
-        const jumlahInfaq = hitungTotalInfaq();
-        const arr = getKeuList();
-        let pemasukan = 0;
-        let pengeluaran = 0;
-        arr.forEach(item => {
-            if (item.jenis === 'keluar') pengeluaran += Number(item.nominal) || 0;
-            else pemasukan += Number(item.nominal) || 0;
-        });
-        const totalKeseluruhan = jumlahInfaq + pemasukan - pengeluaran;
-
-        document.getElementById('sum-infaq').textContent = formatRupiah(jumlahInfaq);
-        document.getElementById('sum-pemasukan').textContent = formatRupiah(pemasukan);
-        document.getElementById('sum-pengeluaran').textContent = formatRupiah(pengeluaran);
-        document.getElementById('sum-total').textContent = formatRupiah(totalKeseluruhan);
-        renderKeuList();
-    }
-
-    function tambahKeuangan() {
-        const jenis = document.getElementById('keu-jenis').value;
-        const nominal = Number(document.getElementById('keu-nominal').value);
-        const ket = document.getElementById('keu-ket').value.trim();
-        if (!nominal || nominal <= 0 || !ket) {
-            tampilkanPemberitahuan('Peringatan: Isi jenis, nominal (> 0), dan keterangan keuangan.');
-            return;
-        }
-        const labelJenis = jenis === 'keluar' ? 'Pengeluaran' : 'Pemasukan';
-        mintaPeringatanAdmin(
-            `Konfirmasi ${labelJenis}`,
-            `Simpan catatan ${labelJenis.toLowerCase()} sebesar ${formatRupiah(nominal)} (${ket})?`,
-            () => {
-                const arr = getKeuList();
-                arr.unshift({
-                    id: String(Date.now()) + '_' + Math.random().toString(36).slice(2, 6),
-                    jenis: jenis === 'keluar' ? 'keluar' : 'masuk',
-                    nominal,
-                    ket
-                });
-                saveKeuList(arr);
-                document.getElementById('keu-nominal').value = '';
-                document.getElementById('keu-ket').value = '';
-                renderRingkasanKeuangan();
-                const msg = document.getElementById('infaq-msg');
-                msg.textContent = 'Catatan keuangan tersimpan.';
-                msg.className = 'msg';
-                msg.classList.remove('hidden');
-                tampilkanPemberitahuan(`Pemberitahuan: ${labelJenis} (${ket}) tersimpan.`);
-            },
-            false
-        );
-    }
-
-    function hapusKeuangan(id) {
-        const item = getKeuList().find(x => x.id === id);
-        if (!item) return;
-        mintaPeringatanAdmin(
-            'Peringatan Hapus Keuangan',
-            `Hapus catatan "${item.ket || 'Tanpa keterangan'}" (${formatRupiah(item.nominal)})?`,
-            () => {
-                const arr = getKeuList().filter(x => x.id !== id);
-                saveKeuList(arr);
-                renderRingkasanKeuangan();
-                tampilkanPemberitahuan('Pemberitahuan: Catatan keuangan dihapus.');
-            },
-            true
-        );
-    }
-
-    function openInfaqAdmin() {
-        const selMurid = document.getElementById('infaq-murid');
-        selMurid.innerHTML = '';
-        getMuridList().forEach(m => {
-            const opt = document.createElement('option');
-            opt.value = m.id;
-            opt.textContent = m.nama;
-            selMurid.appendChild(opt);
-        });
-        document.getElementById('keu-nominal').value = '';
-        document.getElementById('keu-ket').value = '';
-        refreshTahunInfaqSelect();
-        renderRingkasanKeuangan();
-        document.getElementById('infaq-msg').textContent = '';
-        document.getElementById('infaq-msg').classList.add('hidden');
-        showView('view-infaq-admin');
-    }
-
-    function refreshTahunInfaqSelect() {
-        const mid = document.getElementById('infaq-murid').value;
-        const all = getInfaqAll();
-        const thnList = Object.keys(all[mid] || {}).sort();
-        if (!thnList.length) thnList.push(String(new Date().getFullYear()));
-        const selThn = document.getElementById('infaq-tahun');
-        selThn.innerHTML = '';
-        thnList.forEach(t => {
-            const opt = document.createElement('option');
-            opt.value = t;
-            opt.textContent = t;
-            selThn.appendChild(opt);
-        });
-        renderInfaqAdmin();
-    }
-
-    function tambahTahunInfaq() {
-        const mid = document.getElementById('infaq-murid').value;
-        const thn = document.getElementById('infaq-tahun-baru').value.trim();
-        if (!mid || !thn) return;
-        mintaPeringatanAdmin(
-            'Konfirmasi Tahun Infaq',
-            `Tambahkan tahun rekapan infaq "${thn}"?`,
-            () => {
-                const all = getInfaqAll();
-                if (!all[mid]) all[mid] = {};
-                if (!all[mid][thn]) all[mid][thn] = {};
-                saveInfaqAll(all);
-                document.getElementById('infaq-tahun-baru').value = '';
-                refreshTahunInfaqSelect();
-                document.getElementById('infaq-tahun').value = thn;
-                renderInfaqAdmin();
-                tampilkanPemberitahuan(`Pemberitahuan: Tahun infaq ${thn} ditambahkan.`);
-            },
-            false
-        );
-    }
-
-    function renderInfaqAdmin() {
-        const mid = document.getElementById('infaq-murid').value;
-        const thn = document.getElementById('infaq-tahun').value;
-        const dataThn = (getInfaqAll()[mid] && getInfaqAll()[mid][thn]) || {};
-        const grid = document.getElementById('infaq-grid');
-        grid.innerHTML = '';
-        BULAN.forEach((b, i) => {
-            const key = String(i + 1);
-            const entry = dataThn[key] || { catatan: '' };
-            const card = document.createElement('div');
-            card.className = 'month-card';
-            card.innerHTML = `<strong>${b}</strong><input type="text" placeholder="Catatan / nominal">`;
-            card.querySelector('input').value = entry.catatan || '';
-            card.dataset.bulan = key;
-            grid.appendChild(card);
-        });
-    }
-
-    function simpanInfaqAdmin() {
-        const selMurid = document.getElementById('infaq-murid');
-        const mid = selMurid.value;
-        const namaMurid = selMurid.options[selMurid.selectedIndex] ? selMurid.options[selMurid.selectedIndex].textContent : '';
-        const thn = document.getElementById('infaq-tahun').value;
-        if (!mid || !thn) return;
-        const map = {};
-        document.querySelectorAll('#infaq-grid .month-card').forEach(card => {
-            map[card.dataset.bulan] = {
-                catatan: card.querySelector('input').value.trim()
+        function normalizeData(raw) {
+            return {
+                murid: Array.isArray(raw?.murid) ? raw.murid : defaultData.murid,
+                infaq: Array.isArray(raw?.infaq) ? raw.infaq : defaultData.infaq,
+                kas: Array.isArray(raw?.kas) ? raw.kas : defaultData.kas,
+                galeri: Array.isArray(raw?.galeri) ? raw.galeri : defaultData.galeri,
+                pengumuman: typeof raw?.pengumuman === "string" ? raw.pengumuman : defaultData.pengumuman
             };
-        });
-        mintaPeringatanAdmin(
-            'Konfirmasi Simpan Infaq',
-            `Simpan perubahan rekapan infaq ${namaMurid} untuk tahun ${thn}?`,
-            () => {
-                const all = getInfaqAll();
-                if (!all[mid]) all[mid] = {};
-                all[mid][thn] = map;
-                saveInfaqAll(all);
-                renderRingkasanKeuangan();
-                const msg = document.getElementById('infaq-msg');
-                msg.textContent = 'Rekapan infaq tersimpan.';
-                msg.className = 'msg';
-                msg.classList.remove('hidden');
-                tampilkanPemberitahuan(`Pemberitahuan: Infaq ${namaMurid} (${thn}) tersimpan.`);
-            },
-            false
-        );
-    }
-
-    function openMuridInfaqMenu() {
-        if (!muridAktif) return;
-        document.getElementById('murid-infaq-nama').textContent = muridAktif.nama;
-        const thnMap = getInfaqAll()[muridAktif.id] || {};
-        const thnKeys = Object.keys(thnMap).sort();
-        if (!thnKeys.length) thnKeys.push(String(new Date().getFullYear()));
-        const selThn = document.getElementById('murid-tahun');
-        selThn.innerHTML = '';
-        thnKeys.forEach(t => {
-            const opt = document.createElement('option');
-            opt.value = t;
-            opt.textContent = t;
-            selThn.appendChild(opt);
-        });
-        renderMuridInfaq();
-        showView('view-murid-infaq');
-    }
-
-    function renderMuridDashboard() {
-        if (!muridAktif) return;
-        document.getElementById('murid-salam').textContent = 'Ahlan, ' + muridAktif.nama;
-        const p = getPeng();
-        const infoBox = document.getElementById('murid-info-box');
-        const judul = (p.judul || '').trim();
-        const isi = (p.isi || '').trim();
-        if (!judul && !isi) {
-            infoBox.classList.add('hidden');
-            document.getElementById('murid-info-judul').textContent = '';
-            document.getElementById('murid-info-isi').textContent = '';
-        } else {
-            infoBox.classList.remove('hidden');
-            document.getElementById('murid-info-judul').textContent = judul || 'Pengumuman';
-            document.getElementById('murid-info-isi').textContent = isi;
-        }
-    }
-
-    function renderMuridInfaq() {
-        if (!muridAktif) return;
-        const thn = document.getElementById('murid-tahun').value;
-        const dataThn = (getInfaqAll()[muridAktif.id] && getInfaqAll()[muridAktif.id][thn]) || {};
-        const box = document.getElementById('murid-infaq-list');
-        box.innerHTML = '';
-        BULAN.forEach((b, i) => {
-            const e = dataThn[String(i + 1)] || { catatan: '-' };
-            const card = document.createElement('div');
-            card.className = 'month-card';
-            card.innerHTML = `<strong></strong><div style="font-size:0.82rem;"></div>`;
-            card.querySelector('strong').textContent = b;
-            card.querySelector('div').textContent = e.catatan || '-';
-            box.appendChild(card);
-        });
-    }
-
-    function normalizeSkorLogs(rawEntry) {
-        if (Array.isArray(rawEntry)) {
-            return rawEntry.map(item => ({
-                id: item.id || String(Math.random()),
-                skor: Number(item.skor) || 0,
-                ket: item.ket || '',
-                waktu: item.waktu || ''
-            }));
-        }
-        if (rawEntry && typeof rawEntry === 'object' && (Number(rawEntry.skor) || rawEntry.ket)) {
-            return [{
-                id: 'legacy',
-                skor: Number(rawEntry.skor) || 0,
-                ket: rawEntry.ket || 'Skor awal',
-                waktu: ''
-            }];
-        }
-        return [];
-    }
-
-    function getMuridSkorSummary(mid) {
-        const logs = normalizeSkorLogs(getSkorAll()[mid]);
-        const total = logs.reduce((acc, item) => acc + (Number(item.skor) || 0), 0);
-        const latest = logs.length ? logs[logs.length - 1] : null;
-        return {
-            total,
-            count: logs.length,
-            latestKet: latest ? (latest.ket || 'Tanpa keterangan') : 'Belum ada catatan skor',
-            logs
-        };
-    }
-
-    function getSortedPeringkat() {
-        return getMuridList()
-            .map(m => {
-                const s = getMuridSkorSummary(m.id);
-                return {
-                    id: m.id,
-                    nama: m.nama,
-                    skor: s.total,
-                    count: s.count,
-                    ket: s.latestKet
-                };
-            })
-            .sort((a, b) => {
-                if (b.skor !== a.skor) return b.skor - a.skor;
-                return a.nama.localeCompare(b.nama, 'id');
-            });
-    }
-
-    function buildPeringkatList(containerId, highlightId) {
-        const box = document.getElementById(containerId);
-        box.innerHTML = '';
-        const list = getSortedPeringkat();
-        if (!list.length) {
-            box.innerHTML = '<div class="item">Belum ada data murid.</div>';
-            return;
-        }
-        list.forEach((item, idx) => {
-            const pos = idx + 1;
-            const card = document.createElement('div');
-            card.className = 'rank-card';
-            if (highlightId && item.id === highlightId) {
-                card.style.borderColor = '#0f766e';
-                card.style.background = '#f0fdfa';
-            }
-            const left = document.createElement('div');
-            left.className = 'rank-left';
-            const badge = document.createElement('div');
-            badge.className = 'rank-pos' + (pos === 1 ? ' top1' : pos === 2 ? ' top2' : pos === 3 ? ' top3' : '');
-            badge.textContent = '#' + pos;
-
-            const info = document.createElement('div');
-            const nameEl = document.createElement('strong');
-            nameEl.textContent = item.nama + (highlightId && item.id === highlightId ? ' (Saya)' : '');
-            const subEl = document.createElement('div');
-            subEl.style.fontSize = '0.8rem';
-            subEl.style.color = '#64748b';
-            subEl.textContent = item.count > 0
-                ? `${item.count}x input · Terakhir: ${item.ket}`
-                : 'Belum ada catatan skor';
-            info.appendChild(nameEl);
-            info.appendChild(subEl);
-
-            left.appendChild(badge);
-            left.appendChild(info);
-
-            const scoreEl = document.createElement('div');
-            scoreEl.className = 'rank-score';
-            scoreEl.textContent = item.skor.toLocaleString('id-ID') + ' pts';
-
-            card.appendChild(left);
-            card.appendChild(scoreEl);
-            box.appendChild(card);
-        });
-    }
-
-    function renderSkorRiwayatAdmin() {
-        const sel = document.getElementById('skor-murid');
-        const mid = sel.value;
-        const namaMurid = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : '';
-        const s = getMuridSkorSummary(mid);
-        document.getElementById('skor-riwayat-judul').textContent =
-            `Riwayat Skor ${namaMurid} (Total: ${s.total.toLocaleString('id-ID')} pts)`;
-
-        const box = document.getElementById('skor-riwayat-list');
-        box.innerHTML = '';
-        if (!s.logs.length) {
-            box.innerHTML = '<div class="score-log-item"><span style="color:#64748b;">Belum ada input skor untuk murid ini.</span></div>';
-            return;
         }
 
-        [...s.logs].reverse().forEach(item => {
-            const row = document.createElement('div');
-            row.className = 'score-log-item';
+        let db = normalizeData(JSON.parse(localStorage.getItem("tpa_portal_db")));
+        let lastSnapshot = JSON.stringify(db);
+        let currentRole = null;
+        let currentMurid = null;
+        let isWritingCloud = false;
 
-            const left = document.createElement('div');
-            const ketEl = document.createElement('div');
-            ketEl.style.fontWeight = '600';
-            ketEl.textContent = item.ket || 'Tanpa keterangan';
-            left.appendChild(ketEl);
-            if (item.waktu) {
-                const timeEl = document.createElement('div');
-                timeEl.style.fontSize = '0.75rem';
-                timeEl.style.color = '#64748b';
-                timeEl.textContent = item.waktu;
-                left.appendChild(timeEl);
+        const formatRp = (num) => "Rp " + Number(num || 0).toLocaleString("id-ID");
+
+        function showToast(msg) {
+            const toast = document.getElementById("toast");
+            toast.innerText = msg;
+            toast.classList.add("show");
+            clearTimeout(window.toastTimer);
+            window.toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
+        }
+
+        function setSyncBadge(text, ok = true) {
+            const badge = document.getElementById("sync-status");
+            if (!badge) return;
+            badge.innerText = text;
+            badge.style.background = ok ? "#dcfce7" : "#fef3c7";
+            badge.style.color = ok ? "#166534" : "#92400e";
+        }
+
+        // ================= SINKRONISASI CLOUD (PUT DENGAN TOKEN ADMIN, GET PUBLIK UNTUK MURID) =================
+        async function pushToCloud(toastSuccessMsg = "Perubahan tersimpan") {
+            localStorage.setItem("tpa_portal_db", JSON.stringify(db));
+            lastSnapshot = JSON.stringify(db);
+
+            if (!IS_FIREBASE_READY) {
+                showToast("Tersimpan lokal (Isi firebaseConfig agar online)");
+                return;
             }
 
-            const right = document.createElement('div');
-            right.style.display = 'flex';
-            right.style.alignItems = 'center';
-            right.style.gap = '8px';
+            const user = firebase.auth().currentUser;
+            if (!user) {
+                setSyncBadge("! Belum Login Google", false);
+                alert("Sesi Google Admin tidak ditemukan. Silakan keluar dan login ulang dengan Google Admin.");
+                return;
+            }
 
-            const pts = document.createElement('span');
-            const val = Number(item.skor) || 0;
-            pts.className = 'score-log-pts ' + (val >= 0 ? 'plus' : 'minus');
-            pts.textContent = (val > 0 ? '+' : '') + val.toLocaleString('id-ID') + ' pts';
-
-            const delBtn = document.createElement('button');
-            delBtn.type = 'button';
-            delBtn.className = 'btn-del-mini';
-            delBtn.textContent = 'Hapus';
-            delBtn.onclick = () => hapusRiwayatSkor(mid, item.id);
-
-            right.appendChild(pts);
-            right.appendChild(delBtn);
-
-            row.appendChild(left);
-            row.appendChild(right);
-            box.appendChild(row);
-        });
-    }
-
-    function hapusRiwayatSkor(mid, logId) {
-        const logs = normalizeSkorLogs(getSkorAll()[mid]);
-        const targetLog = logs.find(x => x.id === logId);
-        if (!targetLog) return;
-        mintaPeringatanAdmin(
-            'Peringatan Hapus Skor',
-            `Hapus catatan skor "${targetLog.ket || 'Tanpa keterangan'}" (${targetLog.skor > 0 ? '+' : ''}${targetLog.skor} pts)?`,
-            () => {
-                const all = getSkorAll();
-                all[mid] = normalizeSkorLogs(all[mid]).filter(x => x.id !== logId);
-                saveSkorAll(all);
-                renderSkorRiwayatAdmin();
-                buildPeringkatList('peringkat-admin-list', '');
-                tampilkanPemberitahuan('Pemberitahuan: Catatan skor dihapus.');
-            },
-            true
-        );
-    }
-
-    function openPeringkatAdmin() {
-        const sel = document.getElementById('skor-murid');
-        sel.innerHTML = '';
-        getMuridList().forEach(m => {
-            const opt = document.createElement('option');
-            opt.value = m.id;
-            opt.textContent = m.nama;
-            sel.appendChild(opt);
-        });
-        document.getElementById('skor-nilai').value = '';
-        document.getElementById('skor-ket').value = '';
-        document.getElementById('skor-msg').classList.add('hidden');
-        document.getElementById('skor-msg').textContent = '';
-        renderSkorRiwayatAdmin();
-        buildPeringkatList('peringkat-admin-list', '');
-        showView('view-peringkat-admin');
-    }
-
-    document.getElementById('skor-form').addEventListener('submit', function(e) {
-        e.preventDefault();
-        const sel = document.getElementById('skor-murid');
-        const mid = sel.value;
-        if (!mid) return;
-        const namaMurid = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : '';
-        const nilai = Number(document.getElementById('skor-nilai').value);
-        if (isNaN(nilai) || nilai === 0) return;
-        const ket = document.getElementById('skor-ket').value.trim();
-        const labelSkor = (nilai > 0 ? '+' : '') + nilai + ' pts';
-
-        mintaPeringatanAdmin(
-            'Konfirmasi Perubahan Skor',
-            `Tambahkan ${labelSkor} untuk ${namaMurid}
-Keterangan: ${ket || 'Tanpa keterangan'}?`,
-            () => {
-                const waktu = new Date().toLocaleString('id-ID', {
-                    day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+            isWritingCloud = true;
+            setSyncBadge("⟳ Menyimpan...", false);
+            try {
+                // Ambil ID Token segar dari sesi Google Admin dan kirim lewat parameter ?auth=
+                const idToken = await user.getIdToken(true);
+                const res = await fetch(`${DB_URL}?auth=${encodeURIComponent(idToken)}`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(db)
                 });
-                const all = getSkorAll();
-                const logs = normalizeSkorLogs(all[mid]);
-                logs.push({
-                    id: String(Date.now()) + '_' + Math.random().toString(36).slice(2, 6),
-                    skor: nilai,
-                    ket: ket || 'Tanpa keterangan',
-                    waktu
-                });
-                all[mid] = logs;
-                saveSkorAll(all);
 
-                document.getElementById('skor-nilai').value = '';
-                document.getElementById('skor-ket').value = '';
-                renderSkorRiwayatAdmin();
-                buildPeringkatList('peringkat-admin-list', '');
+                if (!res.ok) {
+                    const errText = await res.text();
+                    throw new Error(`HTTP ${res.status}: ${errText}`);
+                }
 
-                const msg = document.getElementById('skor-msg');
-                msg.textContent = 'Catatan skor ditambahkan.';
-                msg.className = 'msg';
-                msg.classList.remove('hidden');
-                tampilkanPemberitahuan(`Pemberitahuan: Skor ${namaMurid} (${labelSkor}) tersimpan.`);
-            },
-            false
-        );
-    });
-
-    function renderMuridSkorRiwayat() {
-        if (!muridAktif) return;
-        const s = getMuridSkorSummary(muridAktif.id);
-        document.getElementById('murid-skor-riwayat-judul').textContent =
-            `Riwayat Skor ${muridAktif.nama} (Total: ${s.total.toLocaleString('id-ID')} pts)`;
-
-        const box = document.getElementById('murid-skor-riwayat-list');
-        box.innerHTML = '';
-        if (!s.logs.length) {
-            box.innerHTML = '<div class="score-log-item"><span style="color:#64748b;">Belum ada riwayat skor.</span></div>';
-            return;
+                setSyncBadge("● Real-Time Aktif", true);
+                showToast(toastSuccessMsg);
+            } catch (err) {
+                console.error("Gagal menulis ke Firebase:", err);
+                setSyncBadge("! Ditolak Rules / Error", false);
+                alert("Gagal menyimpan ke Firebase! Pastikan UID Google Anda sudah terdaftar di Realtime Database Rules (.write).\n\nDetail: " + err.message);
+            } finally {
+                isWritingCloud = false;
+            }
         }
 
-        [...s.logs].reverse().forEach(item => {
-            const row = document.createElement('div');
-            row.className = 'score-log-item';
+        async function pullFromCloud(notifyOnChange = false) {
+            if (!IS_FIREBASE_READY || isWritingCloud) return;
+            try {
+                // Murid & Admin membaca data publik tanpa memerlukan token Google (.read: true)
+                const res = await fetch(`${DB_URL}?t=${Date.now()}`, { cache: "no-store" });
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                const cloudRaw = await res.json();
 
-            const left = document.createElement('div');
-            const ketEl = document.createElement('div');
-            ketEl.style.fontWeight = '600';
-            ketEl.textContent = item.ket || 'Tanpa keterangan';
-            left.appendChild(ketEl);
-            if (item.waktu) {
-                const timeEl = document.createElement('div');
-                timeEl.style.fontSize = '0.75rem';
-                timeEl.style.color = '#64748b';
-                timeEl.textContent = item.waktu;
-                left.appendChild(timeEl);
-            }
+                if (cloudRaw === null) {
+                    // Jika database masih kosong dan yang membuka adalah Admin yang sudah login Google, inisialisasi awal
+                    if (currentRole === "admin" && firebase.auth().currentUser) {
+                        await pushToCloud("Database awal dibuat di cloud");
+                    }
+                    return;
+                }
 
-            const pts = document.createElement('span');
-            const val = Number(item.skor) || 0;
-            pts.className = 'score-log-pts ' + (val >= 0 ? 'plus' : 'minus');
-            pts.textContent = (val > 0 ? '+' : '') + val.toLocaleString('id-ID') + ' pts';
+                const normalized = normalizeData(cloudRaw);
+                const serialized = JSON.stringify(normalized);
+                if (serialized !== lastSnapshot) {
+                    db = normalized;
+                    lastSnapshot = serialized;
+                    localStorage.setItem("tpa_portal_db", serialized);
 
-            row.appendChild(left);
-            row.appendChild(pts);
-            box.appendChild(row);
-        });
-    }
+                    if (currentMurid) {
+                        const refreshedMurid = db.murid.find(m => m.id === currentMurid.id);
+                        currentMurid = refreshedMurid || null;
+                        if (!currentMurid) {
+                            logout();
+                            return;
+                        }
+                    }
 
-    function openMuridPeringkatMenu() {
-        if (!muridAktif) return;
-        buildPeringkatList('peringkat-murid-list', muridAktif.id);
-        renderMuridSkorRiwayat();
-        showView('view-murid-peringkat');
-    }
-
-    function handleRemoteSync(key) {
-        if (key === KEY.PENG) {
-            renderBanner();
-            if (muridAktif && isVisible('view-murid')) renderMuridDashboard();
-        } else if (key === KEY.MURID) {
-            if (isVisible('view-list-murid')) renderMuridList();
-            if (muridAktif) {
-                const updated = getMuridList().find(m => m.id === muridAktif.id);
-                if (updated) {
-                    muridAktif = updated;
-                } else {
-                    muridAktif = null;
-                    if (isVisible('view-murid') || isVisible('view-murid-infaq') || isVisible('view-murid-peringkat')) {
-                        showView('view-home');
+                    renderAll();
+                    if (notifyOnChange && currentRole) {
+                        showToast("Data diperbarui secara real-time");
                     }
                 }
-            }
-        } else if (key === KEY.INFAQ || key === KEY.KEU) {
-            if (isVisible('view-infaq-admin')) {
-                renderInfaqAdmin();
-                renderRingkasanKeuangan();
-            }
-            if (muridAktif && isVisible('view-murid-infaq')) renderMuridInfaq();
-        } else if (key === KEY.SKOR) {
-            if (isVisible('view-peringkat-admin')) {
-                renderSkorRiwayatAdmin();
-                buildPeringkatList('peringkat-admin-list', '');
-            }
-            if (muridAktif && isVisible('view-murid-peringkat')) {
-                buildPeringkatList('peringkat-murid-list', muridAktif.id);
-                renderMuridSkorRiwayat();
+                setSyncBadge("● Real-Time Aktif", true);
+            } catch (err) {
+                console.error("Gagal membaca dari Firebase:", err);
+                setSyncBadge("! Offline / Cek URL", false);
             }
         }
-    }
 
-    if (db) {
-        Object.values(KEY).forEach(k => {
-            onValue(ref(db, "tpa_al_ikhlash/" + k), (snap) => {
-                if (!snap.exists()) return;
-                const rawVal = snap.val();
-                const strVal = typeof rawVal === "string" ? rawVal : JSON.stringify(rawVal);
-                mem[k] = strVal;
-                try { window.localStorage.setItem(k, strVal); } catch (_) {}
-                handleRemoteSync(k);
+        function saveDB(toastMsg = "Perubahan tersimpan") {
+            renderAll();
+            pushToCloud(toastMsg);
+        }
+
+        // ================= SISTEM LOGIN (MURID LOKAL, ADMIN GOOGLE) =================
+        function selectLoginRole(role) {
+            document.getElementById("btn-role-murid").classList.toggle("active", role === "murid");
+            document.getElementById("btn-role-admin").classList.toggle("active", role === "admin");
+
+            document.getElementById("form-login-murid").classList.toggle("hidden", role !== "murid");
+            document.getElementById("box-login-admin").classList.toggle("hidden", role !== "admin");
+        }
+
+        async function handleMuridLogin(e) {
+            e.preventDefault();
+            const user = document.getElementById("login-user").value.trim();
+            const pass = document.getElementById("login-pass").value.trim();
+
+            // Tarik data terbaru dulu sebelum mencocokkan nama & password murid
+            await pullFromCloud(false);
+
+            const found = db.murid.find(m => m.nama.toLowerCase() === user.toLowerCase() && m.pass === pass);
+            if (found) {
+                currentRole = "murid";
+                currentMurid = found;
+                updateView();
+            } else {
+                alert("Nama murid atau password tidak cocok!");
+            }
+        }
+
+        async function handleAdminGoogleLogin() {
+            if (!IS_FIREBASE_READY) {
+                alert("Silakan isi firebaseConfig (apiKey, authDomain, databaseURL, projectId) di dalam kode index.html terlebih dahulu.");
+                return;
+            }
+
+            try {
+                const provider = new firebase.auth.GoogleAuthProvider();
+                const result = await firebase.auth().signInWithPopup(provider);
+                const user = result.user;
+
+                if (ADMIN_GOOGLE_EMAIL && user.email.toLowerCase() !== ADMIN_GOOGLE_EMAIL.toLowerCase()) {
+                    await firebase.auth().signOut();
+                    alert("Akses ditolak: Akun Google ini bukan admin terdaftar.");
+                    return;
+                }
+
+                currentRole = "admin";
+                updateView();
+                await pullFromCloud(false);
+                showToast("Login Admin berhasil: " + user.email);
+            } catch (err) {
+                console.error("Error Google Sign-In:", err);
+                alert("Login Google gagal: " + err.message);
+            }
+        }
+
+        async function logout() {
+            if (currentRole === "admin" && IS_FIREBASE_READY) {
+                await firebase.auth().signOut();
+            }
+            currentRole = null;
+            currentMurid = null;
+            document.getElementById("login-user").value = "";
+            document.getElementById("login-pass").value = "";
+            updateView();
+        }
+
+        function updateView() {
+            const isLoggedIn = currentRole !== null;
+
+            document.getElementById("view-login").classList.toggle("hidden", isLoggedIn);
+            document.getElementById("app-header").classList.toggle("hidden", !isLoggedIn);
+            document.getElementById("app-ticker").classList.toggle("hidden", !isLoggedIn);
+            document.getElementById("app-main").classList.toggle("hidden", !isLoggedIn);
+
+            if (isLoggedIn) {
+                document.getElementById("header-role-badge").innerText = currentRole.toUpperCase();
+                document.getElementById("view-murid").classList.toggle("hidden", currentRole !== "murid");
+                document.getElementById("view-admin").classList.toggle("hidden", currentRole !== "admin");
+                renderAll();
+            }
+        }
+
+        function switchAdminTab(tabId, el) {
+            document.querySelectorAll(".admin-tab").forEach(t => t.classList.add("hidden"));
+            document.getElementById(tabId).classList.remove("hidden");
+            document.querySelectorAll(".menu-box").forEach(m => m.classList.remove("active"));
+            el.classList.add("active");
+        }
+
+        // ================= AKSI ADMIN =================
+        function saveMurid(e) {
+            e.preventDefault();
+            const id = document.getElementById("edit-murid-id").value;
+            const nama = document.getElementById("murid-nama").value.trim();
+            const kelas = document.getElementById("murid-kelas").value.trim();
+            const pass = document.getElementById("murid-pass").value.trim();
+
+            const duplicatePass = db.murid.some(m => m.pass === pass && m.id != id);
+            if (duplicatePass) {
+                alert("Peringatan: Password ini sudah digunakan murid lain! Gunakan password unik.");
+                return;
+            }
+
+            if (id) {
+                const idx = db.murid.findIndex(m => m.id == id);
+                db.murid[idx] = { id: Number(id), nama, kelas, pass };
+                resetMuridForm();
+                saveDB("Data murid diperbarui");
+            } else {
+                db.murid.push({ id: Date.now(), nama, kelas, pass });
+                resetMuridForm();
+                saveDB("Murid baru ditambahkan");
+            }
+        }
+
+        function editMurid(id) {
+            const m = db.murid.find(item => item.id === id);
+            document.getElementById("edit-murid-id").value = m.id;
+            document.getElementById("murid-nama").value = m.nama;
+            document.getElementById("murid-kelas").value = m.kelas;
+            document.getElementById("murid-pass").value = m.pass;
+            document.getElementById("btn-save-murid").innerText = "Update Murid";
+            document.getElementById("btn-cancel-murid").classList.remove("hidden");
+        }
+
+        function resetMuridForm() {
+            document.getElementById("edit-murid-id").value = "";
+            document.getElementById("murid-nama").value = "";
+            document.getElementById("murid-kelas").value = "";
+            document.getElementById("murid-pass").value = "";
+            document.getElementById("btn-save-murid").innerText = "Tambah Murid";
+            document.getElementById("btn-cancel-murid").classList.add("hidden");
+        }
+
+        function deleteMurid(id) {
+            if (confirm("Yakin hapus data murid ini beserta riwayat infaqnya?")) {
+                db.murid = db.murid.filter(m => m.id !== id);
+                db.infaq = db.infaq.filter(i => i.muridId !== id);
+                saveDB("Data murid dihapus");
+            }
+        }
+
+        function addInfaq(e) {
+            e.preventDefault();
+            db.infaq.push({
+                id: Date.now(),
+                muridId: Number(document.getElementById("infaq-murid-select").value),
+                bulan: document.getElementById("infaq-bulan").value,
+                tahun: document.getElementById("infaq-tahun").value,
+                nominal: Number(document.getElementById("infaq-nominal").value),
+                ket: document.getElementById("infaq-ket").value || "-"
             });
-        });
-    }
+            e.target.reset();
+            document.getElementById("infaq-tahun").value = "2026";
+            saveDB("Pembayaran infaq disimpan");
+        }
 
-    // Ekspos fungsi inline onclick ke window (karena script bertipe module)
-    Object.assign(window, {
-        openLogin, showView, logout,
-        openAddMurid, openListMurid, renderMuridList, hapusMurid, openEditMurid,
-        openPengumuman, openInfaqAdmin, tambahTahunInfaq, renderInfaqAdmin,
-        simpanInfaqAdmin, tambahKeuangan, hapusKeuangan,
-        openMuridInfaqMenu, renderMuridInfaq,
-        openPeringkatAdmin, renderSkorRiwayatAdmin, hapusRiwayatSkor,
-        openMuridPeringkatMenu
-    });
-</script>
+        function deleteInfaq(id) {
+            if (confirm("Hapus catatan pembayaran infaq ini?")) {
+                db.infaq = db.infaq.filter(i => i.id !== id);
+                saveDB("Catatan infaq dihapus");
+            }
+        }
+
+        function addKas(e) {
+            e.preventDefault();
+            db.kas.push({
+                id: Date.now(),
+                jenis: document.getElementById("kas-jenis").value,
+                tanggal: document.getElementById("kas-tanggal").value,
+                nominal: Number(document.getElementById("kas-nominal").value),
+                ket: document.getElementById("kas-ket").value
+            });
+            e.target.reset();
+            saveDB("Transaksi kas dicatat");
+        }
+
+        function deleteKas(id) {
+            if (confirm("Hapus transaksi keuangan ini?")) {
+                db.kas = db.kas.filter(k => k.id !== id);
+                saveDB("Transaksi kas dihapus");
+            }
+        }
+
+        function addGaleri(e) {
+            e.preventDefault();
+            db.galeri.unshift({
+                id: Date.now(),
+                kategori: document.getElementById("galeri-kategori").value,
+                judul: document.getElementById("galeri-judul").value,
+                img: document.getElementById("galeri-img").value,
+                desk: document.getElementById("galeri-desk").value
+            });
+            e.target.reset();
+            saveDB("Galeri/prestasi ditambahkan");
+        }
+
+        function deleteGaleri(id) {
+            if (confirm("Hapus item galeri/prestasi ini?")) {
+                db.galeri = db.galeri.filter(g => g.id !== id);
+                saveDB("Item galeri dihapus");
+            }
+        }
+
+        function savePengumuman(e) {
+            e.preventDefault();
+            db.pengumuman = document.getElementById("input-pengumuman-murid").value;
+            saveDB("Pengumuman diperbarui");
+        }
+
+        // ================= RENDER TAMPILAN =================
+        function renderAll() {
+            document.getElementById("ticker-content").innerText = db.pengumuman;
+
+            if (currentRole === "murid" && currentMurid) {
+                document.getElementById("murid-welcome").innerText = `Assalamu'alaikum, ${currentMurid.nama}`;
+                document.getElementById("murid-kelas-info").innerText = `Kelompok Belajar: ${currentMurid.kelas}`;
+                document.getElementById("murid-announcement-box").innerText = db.pengumuman;
+
+                const myInfaq = db.infaq.filter(i => i.muridId === currentMurid.id);
+                document.getElementById("murid-infaq-table").innerHTML = myInfaq.length
+                    ? myInfaq.map(i => `
+                        <tr>
+                            <td>${i.tahun}</td>
+                            <td>${i.bulan}</td>
+                            <td><strong>${formatRp(i.nominal)}</strong></td>
+                            <td>${i.ket}</td>
+                        </tr>`).join("")
+                    : `<tr><td colspan="4" style="text-align:center; color: var(--muted);">Belum ada catatan pembayaran.</td></tr>`;
+
+                document.getElementById("murid-gallery").innerHTML = db.galeri.map(g => `
+                    <div class="gallery-item">
+                        <img src="${g.img}" alt="${g.judul}" onerror="this.src='https://via.placeholder.com/400x250?text=Foto'">
+                        <div class="gallery-caption">
+                            <span class="badge ${g.kategori === 'Prestasi' ? 'badge-prestasi' : 'badge-kegiatan'}">${g.kategori}</span>
+                            <h4 style="margin: 6px 0 4px; font-size: 0.9rem;">${g.judul}</h4>
+                            <p style="color: var(--muted); font-size: 0.8rem;">${g.desk}</p>
+                        </div>
+                    </div>
+                `).join("");
+            }
+
+            if (currentRole === "admin") {
+                document.getElementById("admin-murid-table").innerHTML = db.murid.map(m => `
+                    <tr>
+                        <td><strong>${m.nama}</strong></td>
+                        <td>${m.kelas}</td>
+                        <td><code>${m.pass}</code></td>
+                        <td>
+                            <button class="btn btn-warning btn-sm" onclick="editMurid(${m.id})">Edit</button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteMurid(${m.id})">Hapus</button>
+                        </td>
+                    </tr>
+                `).join("");
+
+                const prevSelected = document.getElementById("infaq-murid-select").value;
+                document.getElementById("infaq-murid-select").innerHTML = db.murid.map(m =>
+                    `<option value="${m.id}">${m.nama} (${m.kelas})</option>`
+                ).join("");
+                if (prevSelected && db.murid.some(m => String(m.id) === String(prevSelected))) {
+                    document.getElementById("infaq-murid-select").value = prevSelected;
+                }
+
+                document.getElementById("admin-infaq-table").innerHTML = db.infaq.map(i => {
+                    const m = db.murid.find(x => x.id === i.muridId);
+                    return `
+                        <tr>
+                            <td>${m ? m.nama : "Murid Terhapus"}</td>
+                            <td>${i.bulan} ${i.tahun}</td>
+                            <td><strong>${formatRp(i.nominal)}</strong></td>
+                            <td>${i.ket}</td>
+                            <td><button class="btn btn-danger btn-sm" onclick="deleteInfaq(${i.id})">Hapus</button></td>
+                        </tr>
+                    `;
+                }).join("");
+
+                const totalInfaq = db.infaq.reduce((sum, item) => sum + Number(item.nominal || 0), 0);
+                const totalMasuk = db.kas.filter(k => k.jenis === "masuk").reduce((sum, item) => sum + Number(item.nominal || 0), 0);
+                const totalKeluar = db.kas.filter(k => k.jenis === "keluar").reduce((sum, item) => sum + Number(item.nominal || 0), 0);
+                const saldoAkhir = totalInfaq + totalMasuk - totalKeluar;
+
+                document.getElementById("stat-infaq").innerText = formatRp(totalInfaq);
+                document.getElementById("stat-masuk").innerText = formatRp(totalMasuk);
+                document.getElementById("stat-keluar").innerText = formatRp(totalKeluar);
+                document.getElementById("stat-saldo").innerText = formatRp(saldoAkhir);
+
+                document.getElementById("admin-kas-table").innerHTML = db.kas.map(k => `
+                    <tr>
+                        <td>${k.tanggal}</td>
+                        <td>${k.jenis === "masuk" ? "Pemasukan" : "Pengeluaran"}</td>
+                        <td>${k.ket}</td>
+                        <td style="color: ${k.jenis === 'masuk' ? 'var(--success)' : 'var(--danger)'}; font-weight:700;">
+                            ${k.jenis === 'masuk' ? '+' : '-'} ${formatRp(k.nominal)}
+                        </td>
+                        <td><button class="btn btn-danger btn-sm" onclick="deleteKas(${k.id})">Hapus</button></td>
+                    </tr>
+                `).join("");
+
+                document.getElementById("admin-galeri-list").innerHTML = db.galeri.map(g => `
+                    <div class="gallery-item">
+                        <img src="${g.img}" alt="${g.judul}">
+                        <div class="gallery-caption">
+                            <span class="badge ${g.kategori === 'Prestasi' ? 'badge-prestasi' : 'badge-kegiatan'}">${g.kategori}</span>
+                            <h4 style="margin: 6px 0; font-size: 0.9rem;">${g.judul}</h4>
+                            <button class="btn btn-danger btn-sm" onclick="deleteGaleri(${g.id})">Hapus</button>
+                        </div>
+                    </div>
+                `).join("");
+
+                const pengumumanInput = document.getElementById("input-pengumuman-murid");
+                if (document.activeElement !== pengumumanInput) {
+                    pengumumanInput.value = db.pengumuman;
+                }
+            }
+        }
+
+        updateView();
+        pullFromCloud(false);
+        setInterval(() => pullFromCloud(true), 2000);
+    </script>
 </body>
 </html>
