@@ -367,14 +367,13 @@
       const seed = createSeedData();
       if (!raw || typeof raw !== 'object') return seed;
 
-      const students =
-        Array.isArray(raw.students) && raw.students.length > 0
-          ? raw.students.map((s, idx) => ({
-              id: typeof s.id === 'string' && s.id ? s.id : `mrd-${idx + 1}`,
-              name: typeof s.name === 'string' && s.name.trim() ? s.name.trim() : `Murid ${idx + 1}`,
-              password: typeof s.password === 'string' && s.password.trim() ? s.password.trim() : `murid-${idx + 1}`,
-            }))
-          : seed.students;
+      const students = Array.isArray(raw.students)
+        ? raw.students.map((s, idx) => ({
+            id: typeof s.id === 'string' && s.id ? s.id : `mrd-${idx + 1}`,
+            name: typeof s.name === 'string' && s.name.trim() ? s.name.trim() : `Murid ${idx + 1}`,
+            password: typeof s.password === 'string' && s.password.trim() ? s.password.trim() : `murid-${idx + 1}`,
+          }))
+        : seed.students;
 
       const rawYears = raw.infaqYears && typeof raw.infaqYears === 'object' ? raw.infaqYears : seed.infaqYears;
       const infaqYears = {};
@@ -401,14 +400,14 @@
         ? raw.scoreLogs.map((item, idx) => ({
             id: typeof item.id === 'string' && item.id ? item.id : `scr-${idx + 1}`,
             studentId: typeof item.studentId === 'string' ? item.studentId : '',
-            delta: Number(item.delta) || 0,
+            delta: parseInt(item.delta, 10) || 0,
             reason: typeof item.reason === 'string' ? item.reason : 'Penyesuaian skor',
             date: typeof item.date === 'string' ? item.date : '',
           }))
         : seed.scoreLogs;
 
       const rawAnn = raw.announcementConfig && typeof raw.announcementConfig === 'object' ? raw.announcementConfig : {};
-      const speedNum = Number(rawAnn.speedSeconds);
+      const speedNum = parseInt(rawAnn.speedSeconds, 10);
       const announcementConfig = {
         mainTitle:
           typeof rawAnn.mainTitle === 'string' && rawAnn.mainTitle.trim()
@@ -428,7 +427,7 @@
             id: typeof t.id === 'string' && t.id ? t.id : `trx-${idx + 1}`,
             type: t.type === 'expense' ? 'expense' : 'income',
             title: typeof t.title === 'string' ? t.title : 'Transaksi',
-            amount: Math.max(0, Number(t.amount) || 0),
+            amount: Math.max(0, parseInt(t.amount, 10) || 0),
             date: typeof t.date === 'string' ? t.date : '2026-12-01',
             note: typeof t.note === 'string' ? t.note : '',
           }))
@@ -577,18 +576,18 @@
     // STATE SESI & UI
     // =========================================================================
     const session = {
-      role: null, // 'admin' | 'student' | null
+      role: null,
       studentId: null,
       impersonatingAdmin: false,
     };
 
     const ui = {
-      loginTab: 'admin', // 'admin' | 'student'
+      loginTab: 'admin',
       loginPasswordInput: '',
       showLoginPassword: false,
       loginError: '',
 
-      adminTab: 'students', // 'students' | 'infaq' | 'ranking' | 'announcements' | 'finance'
+      adminTab: 'students',
       studentSearch: '',
       editingStudentId: null,
       studentFormDraft: { name: '', password: '' },
@@ -598,12 +597,12 @@
       newYearInput: '',
 
       selectedScoreStudentId: db.students[0]?.id || '',
-      scoreActionType: 'add', // 'add' | 'subtract'
+      scoreActionType: 'add',
 
-      financeFilter: 'all', // 'all' | 'income' | 'expense'
+      financeFilter: 'all',
 
       studentPortalYear: Object.keys(db.infaqYears).sort().pop() || '2026',
-      studentPortalTab: 'infaq', // 'infaq' | 'ranking'
+      studentPortalTab: 'infaq',
     };
 
     // =========================================================================
@@ -620,12 +619,33 @@
     }
 
     function formatRupiah(num) {
-      const val = Number(num) || 0;
+      const val = parseInt(num, 10) || 0;
       return new Intl.NumberFormat('id-ID', {
         style: 'currency',
         currency: 'IDR',
         maximumFractionDigits: 0,
       }).format(val);
+    }
+
+    function parseWholeNumberInput(rawValue) {
+      const digitsOnly = String(rawValue ?? '').replace(/\D+/g, '');
+      if (!digitsOnly) return NaN;
+      return parseInt(digitsOnly, 10);
+    }
+
+    function bindWholeNumberInput(inputEl) {
+      if (!inputEl) return;
+      inputEl.addEventListener('keydown', (e) => {
+        if (['.', ',', 'e', 'E', '+', '-'].includes(e.key)) {
+          e.preventDefault();
+        }
+      });
+      inputEl.addEventListener('input', (e) => {
+        const cleaned = String(e.target.value || '').replace(/\D+/g, '');
+        if (e.target.value !== cleaned) {
+          e.target.value = cleaned;
+        }
+      });
     }
 
     function nowFormatted() {
@@ -859,7 +879,7 @@
     function getStudentTotalScore(studentId) {
       return db.scoreLogs
         .filter((log) => log.studentId === studentId)
-        .reduce((sum, log) => sum + (Number(log.delta) || 0), 0);
+        .reduce((sum, log) => sum + (parseInt(log.delta, 10) || 0), 0);
     }
 
     function getRankedStudents() {
@@ -883,7 +903,7 @@
       let totalIncome = 0;
       let totalExpense = 0;
       db.transactions.forEach((trx) => {
-        const amt = Number(trx.amount) || 0;
+        const amt = parseInt(trx.amount, 10) || 0;
         if (trx.type === 'income') totalIncome += amt;
         else totalExpense += amt;
       });
@@ -899,21 +919,18 @@
       const payments = db.infaqYears[year].payments;
       let lunasCount = 0;
       let sebagianCount = 0;
-      let belumLunasCount = 0;
 
       db.students.forEach((st) => {
         MONTHS.forEach((m) => {
           const cell = normalizeInfaqCell(payments[st.id]?.[m]);
           if (cell.status === 'Lunas') lunasCount++;
           else if (cell.status === 'Sebagian') sebagianCount++;
-          else belumLunasCount++;
         });
       });
 
       return {
         lunasCount,
         sebagianCount,
-        belumLunasCount,
       };
     }
 
@@ -932,7 +949,7 @@
       if (!cleanText) return '';
 
       const isMarquee = cfg.displayMode === 'marquee';
-      const duration = Number(cfg.speedSeconds) || 22;
+      const duration = parseInt(cfg.speedSeconds, 10) || 22;
 
       return `
         <div class="${
@@ -1333,7 +1350,7 @@
                 </p>
                 <p class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">${yearStats.lunasCount}</p>
                 <p class="text-xs text-slate-500 mt-1">
-                  ${yearStats.sebagianCount} sebagian &bull; ${yearStats.belumLunasCount} belum
+                  ${yearStats.sebagianCount} sebagian
                 </p>
               </div>
 
@@ -1454,7 +1471,7 @@
               <div>
                 <h2 class="text-lg font-bold text-slate-800">Daftar Murid & Kata Sandi</h2>
                 <p class="text-xs text-slate-500">
-                  Kelola murid atau masuk langsung ke portal murid manapun (termasuk Budi).
+                  Kelola murid atau masuk langsung ke portal murid manapun.
                 </p>
               </div>
               <input
@@ -1479,7 +1496,7 @@
                 <tbody class="divide-y divide-slate-100 text-sm">
                   ${
                     filteredStudents.length === 0
-                      ? `<tr><td colspan="4" class="py-8 text-center text-slate-500">Tidak ada data murid yang cocok.</td></tr>`
+                      ? `<tr><td colspan="4" class="py-8 text-center text-slate-500">Belum ada data murid / tidak ada yang cocok.</td></tr>`
                       : filteredStudents
                           .map((st, idx) => {
                             const passKey = (st.password || '').trim().toLowerCase();
@@ -1605,11 +1622,15 @@
             message: `Tambahkan murid baru "${name}" dengan kata sandi "${password}"?`,
             okText: 'Ya, Tambah Murid',
             onConfirm: () => {
+              const newId = 'mrd-' + Date.now();
               db.students.push({
-                id: 'mrd-' + Date.now(),
+                id: newId,
                 name,
                 password,
               });
+              if (!ui.selectedScoreStudentId) {
+                ui.selectedScoreStudentId = newId;
+              }
               syncAllYearsWithStudents();
               ui.studentFormDraft = { name: '', password: '' };
               pushDatabaseToCloud(`Murid "${name}" berhasil ditambahkan.`);
@@ -1727,6 +1748,7 @@
                 <input
                   id="new-year-input"
                   type="text"
+                  inputmode="numeric"
                   maxlength="4"
                   value="${escapeHtml(ui.newYearInput)}"
                   placeholder="Tahun (2027)"
@@ -1775,7 +1797,7 @@
                   filteredStudents.length === 0
                     ? `<tr><td colspan="${
                         MONTHS.length + 1
-                      }" class="py-8 text-center text-slate-500 text-sm">Tidak ada murid ditemukan.</td></tr>`
+                      }" class="py-8 text-center text-slate-500 text-sm">Belum ada murid / tidak ada yang cocok.</td></tr>`
                     : filteredStudents
                         .map((st) => {
                           const rowPayments = db.infaqYears[activeYear].payments[st.id] || {};
@@ -1830,7 +1852,9 @@
         renderApp();
       });
 
-      document.getElementById('new-year-input')?.addEventListener('input', (e) => {
+      const newYearInp = document.getElementById('new-year-input');
+      bindWholeNumberInput(newYearInp);
+      newYearInp?.addEventListener('input', (e) => {
         ui.newYearInput = e.target.value;
       });
 
@@ -1949,7 +1973,7 @@
             <div>
               <h2 class="text-lg font-bold text-slate-800">Atur Skor Peringkat Murid</h2>
               <p class="text-xs text-slate-500">
-                Skor dapat ditambah atau dikurangi berkali-kali dengan keterangan pada setiap perubahan.
+                Skor dapat ditambah atau dikurangi berkali-kali dengan angka bulat dan keterangan.
               </p>
             </div>
 
@@ -1962,15 +1986,19 @@
                   id="score-student-select"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-zamrud-500"
                 >
-                  ${db.students
-                    .map(
-                      (st) => `
-                    <option value="${st.id}" ${st.id === ui.selectedScoreStudentId ? 'selected' : ''}>
-                      ${escapeHtml(st.name)} (Skor saat ini: ${getStudentTotalScore(st.id)})
-                    </option>
-                  `
-                    )
-                    .join('')}
+                  ${
+                    db.students.length === 0
+                      ? `<option value="">Belum ada murid terdaftar</option>`
+                      : db.students
+                          .map(
+                            (st) => `
+                          <option value="${st.id}" ${st.id === ui.selectedScoreStudentId ? 'selected' : ''}>
+                            ${escapeHtml(st.name)} (Skor saat ini: ${getStudentTotalScore(st.id)})
+                          </option>
+                        `
+                          )
+                          .join('')
+                  }
                 </select>
               </div>
 
@@ -2006,11 +2034,12 @@
 
               <div>
                 <label for="score-points-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                  Jumlah Poin
+                  Jumlah Poin (Angka Bulat)
                 </label>
                 <input
                   id="score-points-input"
                   type="number"
+                  inputmode="numeric"
                   min="1"
                   step="1"
                   value="10"
@@ -2120,6 +2149,8 @@
     }
 
     function attachAdminRankingEvents() {
+      bindWholeNumberInput(document.getElementById('score-points-input'));
+
       document.getElementById('score-student-select')?.addEventListener('change', (e) => {
         ui.selectedScoreStudentId = e.target.value;
         document.getElementById('admin-tab-content').innerHTML = renderAdminRankingTab();
@@ -2137,7 +2168,7 @@
       document.getElementById('score-form')?.addEventListener('submit', (e) => {
         e.preventDefault();
         const studentId = document.getElementById('score-student-select')?.value || ui.selectedScoreStudentId;
-        const rawPts = parseInt(document.getElementById('score-points-input')?.value || '0', 10);
+        const rawPts = parseWholeNumberInput(document.getElementById('score-points-input')?.value);
         const reason = (document.getElementById('score-reason-input')?.value || '').trim();
         const actionType = ui.scoreActionType;
 
@@ -2146,7 +2177,7 @@
           return;
         }
         if (!Number.isFinite(rawPts) || rawPts <= 0) {
-          showToast('Jumlah poin harus lebih dari 0.', 'warning');
+          showToast('Jumlah poin harus berupa angka bulat lebih dari 0.', 'warning');
           return;
         }
         if (!reason) {
@@ -2228,9 +2259,11 @@
                   <input
                     id="ann-speed-input"
                     type="number"
+                    inputmode="numeric"
                     min="8"
                     max="60"
-                    value="${Number(cfg.speedSeconds) || 22}"
+                    step="1"
+                    value="${parseInt(cfg.speedSeconds, 10) || 22}"
                     class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-zamrud-500"
                   />
                 </div>
@@ -2273,6 +2306,8 @@
     }
 
     function attachAdminAnnouncementsEvents() {
+      bindWholeNumberInput(document.getElementById('ann-speed-input'));
+
       document.getElementById('announcement-form')?.addEventListener('submit', (e) => {
         e.preventDefault();
         const mainTitle =
@@ -2280,7 +2315,7 @@
         const mainText = (document.getElementById('ann-main-text')?.value || '').trim();
         const studentAnnouncement = (document.getElementById('ann-student-text')?.value || '').trim();
         const displayMode = document.getElementById('ann-mode-select')?.value === 'static' ? 'static' : 'marquee';
-        const rawSpeed = parseInt(document.getElementById('ann-speed-input')?.value || '22', 10);
+        const rawSpeed = parseWholeNumberInput(document.getElementById('ann-speed-input')?.value);
         const speedSeconds = Number.isFinite(rawSpeed) ? Math.min(60, Math.max(8, rawSpeed)) : 22;
 
         openConfirmModal({
@@ -2347,13 +2382,14 @@
 
               <div>
                 <label for="trx-amount-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                  Nominal (Rp)
+                  Nominal (Rp — Angka Bulat)
                 </label>
                 <input
                   id="trx-amount-input"
                   type="number"
+                  inputmode="numeric"
                   min="1"
-                  step="100"
+                  step="1"
                   placeholder="50000"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-zamrud-500"
                 />
@@ -2500,6 +2536,8 @@
     }
 
     function attachAdminFinanceEvents() {
+      bindWholeNumberInput(document.getElementById('trx-amount-input'));
+
       document.querySelectorAll('[data-finance-filter]').forEach((btn) => {
         btn.addEventListener('click', () => {
           ui.financeFilter = btn.getAttribute('data-finance-filter') || 'all';
@@ -2512,7 +2550,7 @@
         e.preventDefault();
         const type = document.getElementById('trx-type-select')?.value === 'expense' ? 'expense' : 'income';
         const title = (document.getElementById('trx-title-input')?.value || '').trim();
-        const amount = parseInt(document.getElementById('trx-amount-input')?.value || '0', 10);
+        const amount = parseWholeNumberInput(document.getElementById('trx-amount-input')?.value);
         const date = document.getElementById('trx-date-input')?.value || todayIsoDate();
         const note = (document.getElementById('trx-note-input')?.value || '').trim();
 
@@ -2521,7 +2559,7 @@
           return;
         }
         if (!Number.isFinite(amount) || amount <= 0) {
-          showToast('Nominal transaksi harus lebih dari 0.', 'warning');
+          showToast('Nominal transaksi harus berupa angka bulat lebih dari 0.', 'warning');
           return;
         }
 
@@ -2632,12 +2670,10 @@
       const yearPayments = db.infaqYears[year].payments[student.id] || {};
       let yearLunas = 0;
       let yearSebagian = 0;
-      let yearBelum = 0;
       MONTHS.forEach((m) => {
         const st = normalizeInfaqCell(yearPayments[m]).status;
         if (st === 'Lunas') yearLunas++;
         else if (st === 'Sebagian') yearSebagian++;
-        else yearBelum++;
       });
 
       const ranked = getRankedStudents();
@@ -2716,7 +2752,7 @@
                   Infaq Lunas (${escapeHtml(year)})
                 </p>
                 <p class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">${yearLunas} / 12 Bulan</p>
-                <p class="text-xs text-slate-500 mt-1">${yearSebagian} sebagian &bull; ${yearBelum} belum lunas</p>
+                <p class="text-xs text-slate-500 mt-1">${yearSebagian} sebagian</p>
               </div>
 
               <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-card">
