@@ -279,7 +279,7 @@
       'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
       'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
     ];
-    const INFAQ_STATUSES = ['Belum Lunas', 'Lunas', 'Sebagian'];
+    const INFAQ_STATUSES = ['Belum Lunas', 'Lunas', 'Sebagian', 'Belum Mengaji'];
 
     function normalizeInfaqCell(raw) {
       if (raw && typeof raw === 'object') {
@@ -373,7 +373,7 @@
             name: typeof s.name === 'string' && s.name.trim() ? s.name.trim() : `Murid ${idx + 1}`,
             password: typeof s.password === 'string' && s.password.trim() ? s.password.trim() : `murid-${idx + 1}`,
           }))
-        : seed.students;
+        : [];
 
       const rawYears = raw.infaqYears && typeof raw.infaqYears === 'object' ? raw.infaqYears : seed.infaqYears;
       const infaqYears = {};
@@ -404,7 +404,7 @@
             reason: typeof item.reason === 'string' ? item.reason : 'Penyesuaian skor',
             date: typeof item.date === 'string' ? item.date : '',
           }))
-        : seed.scoreLogs;
+        : [];
 
       const rawAnn = raw.announcementConfig && typeof raw.announcementConfig === 'object' ? raw.announcementConfig : {};
       const speedNum = parseInt(rawAnn.speedSeconds, 10);
@@ -413,11 +413,9 @@
           typeof rawAnn.mainTitle === 'string' && rawAnn.mainTitle.trim()
             ? rawAnn.mainTitle
             : seed.announcementConfig.mainTitle,
-        mainText: typeof rawAnn.mainText === 'string' ? rawAnn.mainText : seed.announcementConfig.mainText,
+        mainText: typeof rawAnn.mainText === 'string' ? rawAnn.mainText : '',
         studentAnnouncement:
-          typeof rawAnn.studentAnnouncement === 'string'
-            ? rawAnn.studentAnnouncement
-            : seed.announcementConfig.studentAnnouncement,
+          typeof rawAnn.studentAnnouncement === 'string' ? rawAnn.studentAnnouncement : '',
         displayMode: rawAnn.displayMode === 'static' ? 'static' : 'marquee',
         speedSeconds: Number.isFinite(speedNum) ? Math.min(60, Math.max(8, speedNum)) : 22,
       };
@@ -431,7 +429,7 @@
             date: typeof t.date === 'string' ? t.date : '2026-12-01',
             note: typeof t.note === 'string' ? t.note : '',
           }))
-        : seed.transactions;
+        : [];
 
       return {
         students,
@@ -439,6 +437,13 @@
         scoreLogs,
         announcementConfig,
         transactions,
+      };
+    }
+
+    function buildCloudPayload() {
+      return {
+        ...db,
+        transactions: Array.isArray(db.transactions) && db.transactions.length > 0 ? db.transactions : [],
       };
     }
 
@@ -502,10 +507,11 @@
 
       try {
         const idToken = await user.getIdToken(true);
+        const payload = buildCloudPayload();
         const res = await fetch(`${DB_URL}?auth=${encodeURIComponent(idToken)}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(db),
+          body: JSON.stringify(payload),
         });
 
         if (!res.ok) {
@@ -542,6 +548,10 @@
         }
 
         const normalized = normalizeDatabase(remote);
+        if (lastCloudSnapshot && !Array.isArray(remote.transactions) && db.transactions.length === 0) {
+          normalized.transactions = [];
+        }
+
         const serialized = JSON.stringify(normalized);
         if (serialized !== lastCloudSnapshot) {
           db = normalized;
@@ -902,7 +912,7 @@
     function getFinanceSummary() {
       let totalIncome = 0;
       let totalExpense = 0;
-      db.transactions.forEach((trx) => {
+      (db.transactions || []).forEach((trx) => {
         const amt = parseInt(trx.amount, 10) || 0;
         if (trx.type === 'income') totalIncome += amt;
         else totalExpense += amt;
@@ -919,24 +929,28 @@
       const payments = db.infaqYears[year].payments;
       let lunasCount = 0;
       let sebagianCount = 0;
+      let belumLunasCount = 0;
 
       db.students.forEach((st) => {
         MONTHS.forEach((m) => {
           const cell = normalizeInfaqCell(payments[st.id]?.[m]);
           if (cell.status === 'Lunas') lunasCount++;
           else if (cell.status === 'Sebagian') sebagianCount++;
+          else if (cell.status === 'Belum Lunas') belumLunasCount++;
         });
       });
 
       return {
         lunasCount,
         sebagianCount,
+        belumLunasCount,
       };
     }
 
     function getStatusBadgeClass(status) {
       if (status === 'Lunas') return 'bg-emerald-100 text-emerald-800 border-emerald-200';
       if (status === 'Sebagian') return 'bg-emas-100 text-emas-800 border-emas-300';
+      if (status === 'Belum Mengaji') return 'bg-slate-100 text-slate-700 border-slate-300';
       return 'bg-rose-100 text-rose-700 border-rose-200';
     }
 
@@ -1350,7 +1364,7 @@
                 </p>
                 <p class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">${yearStats.lunasCount}</p>
                 <p class="text-xs text-slate-500 mt-1">
-                  ${yearStats.sebagianCount} sebagian
+                  ${yearStats.sebagianCount} sebagian &bull; ${yearStats.belumLunasCount} belum lunas
                 </p>
               </div>
 
@@ -1721,7 +1735,7 @@
             <div>
               <h2 class="text-lg font-bold text-slate-800">Kelola Pembayaran Infaq Bulanan (Januari–Desember)</h2>
               <p class="text-xs text-slate-500">
-                Tambah/hapus tahun infaq serta atur status (Lunas / Belum Lunas / Sebagian) dan catatan setiap bulan.
+                Tambah/hapus tahun infaq serta atur status (Lunas / Belum Lunas / Sebagian / Belum Mengaji) dan catatan setiap bulan.
               </p>
             </div>
 
@@ -1771,6 +1785,7 @@
               <span class="px-2.5 py-0.5 rounded-full border font-bold ${getStatusBadgeClass('Lunas')}">Lunas</span>
               <span class="px-2.5 py-0.5 rounded-full border font-bold ${getStatusBadgeClass('Sebagian')}">Sebagian</span>
               <span class="px-2.5 py-0.5 rounded-full border font-bold ${getStatusBadgeClass('Belum Lunas')}">Belum Lunas</span>
+              <span class="px-2.5 py-0.5 rounded-full border font-bold ${getStatusBadgeClass('Belum Mengaji')}">Belum Mengaji</span>
             </div>
 
             <input
@@ -2343,7 +2358,7 @@
     // -----------------------------------------------------------------------
     function renderAdminFinanceTab() {
       const fin = getFinanceSummary();
-      const filtered = db.transactions.filter((trx) => {
+      const filtered = (db.transactions || []).filter((trx) => {
         if (ui.financeFilter === 'income') return trx.type === 'income';
         if (ui.financeFilter === 'expense') return trx.type === 'expense';
         return true;
@@ -2670,10 +2685,12 @@
       const yearPayments = db.infaqYears[year].payments[student.id] || {};
       let yearLunas = 0;
       let yearSebagian = 0;
+      let yearBelumLunas = 0;
       MONTHS.forEach((m) => {
         const st = normalizeInfaqCell(yearPayments[m]).status;
         if (st === 'Lunas') yearLunas++;
         else if (st === 'Sebagian') yearSebagian++;
+        else if (st === 'Belum Lunas') yearBelumLunas++;
       });
 
       const ranked = getRankedStudents();
@@ -2752,7 +2769,7 @@
                   Infaq Lunas (${escapeHtml(year)})
                 </p>
                 <p class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">${yearLunas} / 12 Bulan</p>
-                <p class="text-xs text-slate-500 mt-1">${yearSebagian} sebagian</p>
+                <p class="text-xs text-slate-500 mt-1">${yearSebagian} sebagian &bull; ${yearBelumLunas} belum lunas</p>
               </div>
 
               <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-card">
