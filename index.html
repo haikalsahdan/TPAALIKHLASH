@@ -643,6 +643,12 @@
       }).format(val);
     }
 
+    function formatThousandsDot(num) {
+      const val = parseInt(num, 10);
+      if (!Number.isFinite(val) || val <= 0) return '';
+      return String(val).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
     function parseWholeNumberInput(rawValue) {
       const digitsOnly = String(rawValue ?? '').replace(/\D+/g, '');
       if (!digitsOnly) return NaN;
@@ -662,6 +668,31 @@
           e.target.value = cleaned;
         }
       });
+    }
+
+    function bindThousandsDotInput(inputEl) {
+      if (!inputEl) return;
+      const applyDotFormat = () => {
+        const raw = String(inputEl.value || '');
+        const digitsOnly = raw.replace(/\D+/g, '').replace(/^0+(?=\d)/, '');
+        if (!digitsOnly) {
+          inputEl.value = '';
+          return;
+        }
+        const formatted = digitsOnly.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        if (inputEl.value !== formatted) {
+          inputEl.value = formatted;
+        }
+      };
+
+      inputEl.addEventListener('keydown', (e) => {
+        if (['.', ',', 'e', 'E', '+', '-'].includes(e.key)) {
+          e.preventDefault();
+        }
+      });
+      inputEl.addEventListener('input', applyDotFormat);
+      inputEl.addEventListener('blur', applyDotFormat);
+      applyDotFormat();
     }
 
     function nowFormatted() {
@@ -1979,11 +2010,9 @@
                                   <div class="relative">
                                     <span class="absolute left-2.5 top-1.5 text-[11px] font-bold text-slate-500">Rp</span>
                                     <input
-                                      type="number"
+                                      type="text"
                                       inputmode="numeric"
-                                      min="0"
-                                      step="1"
-                                      value="${cell.amount > 0 ? cell.amount : ''}"
+                                      value="${escapeHtml(formatThousandsDot(cell.amount))}"
                                       placeholder="0"
                                       data-infaq-amount-st="${st.id}"
                                       data-infaq-amount-month="${m}"
@@ -2120,7 +2149,7 @@
       });
 
       document.querySelectorAll('.infaq-amount-input').forEach((inp) => {
-        bindWholeNumberInput(inp);
+        bindThousandsDotInput(inp);
         inp.addEventListener('change', () => {
           const stId = inp.getAttribute('data-infaq-amount-st');
           const month = inp.getAttribute('data-infaq-amount-month');
@@ -2130,7 +2159,7 @@
           ensureYearStructure(activeYear);
           const prevCell = normalizeInfaqCell(db.infaqYears[activeYear].payments[stId][month]);
           if (prevCell.amount === nextAmount) {
-            inp.value = nextAmount > 0 ? String(nextAmount) : '';
+            inp.value = formatThousandsDot(nextAmount);
             return;
           }
 
@@ -2724,11 +2753,9 @@
                 </label>
                 <input
                   id="trx-amount-input"
-                  type="number"
+                  type="text"
                   inputmode="numeric"
-                  min="1"
-                  step="1"
-                  placeholder="50000"
+                  placeholder="50.000"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-zamrud-500"
                 />
               </div>
@@ -2877,7 +2904,7 @@
     }
 
     function attachAdminFinanceEvents() {
-      bindWholeNumberInput(document.getElementById('trx-amount-input'));
+      bindThousandsDotInput(document.getElementById('trx-amount-input'));
 
       document.querySelectorAll('[data-finance-filter]').forEach((btn) => {
         btn.addEventListener('click', () => {
