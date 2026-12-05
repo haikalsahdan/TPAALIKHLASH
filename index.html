@@ -267,7 +267,7 @@
     };
 
     const ADMIN_GOOGLE_UID = "WUW6t54EO3Qrjn8lI1td2cdNwJa2";
-    const STORAGE_KEY = 'tpa_al_ikhlash_v2_db';
+    const STORAGE_KEY = 'tpa_al_ikhlash_v3_db';
     const DB_URL = firebaseConfig.databaseURL.replace(/\/$/, '') + '/portal.json';
     const IS_FIREBASE_READY = Boolean(firebaseConfig.apiKey && firebaseConfig.databaseURL);
 
@@ -284,10 +284,11 @@
     function normalizeInfaqCell(raw) {
       if (raw && typeof raw === 'object') {
         const status = INFAQ_STATUSES.includes(raw.status) ? raw.status : 'Belum Lunas';
+        const amount = Math.max(0, parseInt(raw.amount, 10) || 0);
         const note = typeof raw.note === 'string' ? raw.note : '';
-        return { status, note };
+        return { status, amount, note };
       }
-      return { status: 'Belum Lunas', note: '' };
+      return { status: 'Belum Lunas', amount: 0, note: '' };
     }
 
     function createEmptyYearMatrix(students) {
@@ -295,7 +296,7 @@
       students.forEach((st) => {
         payments[st.id] = {};
         MONTHS.forEach((m) => {
-          payments[st.id][m] = { status: 'Belum Lunas', note: '' };
+          payments[st.id][m] = { status: 'Belum Lunas', amount: 0, note: '' };
         });
       });
       return { payments };
@@ -311,25 +312,25 @@
       ];
 
       const y2026 = createEmptyYearMatrix(students);
-      y2026.payments['mrd-1']['Januari'] = { status: 'Lunas', note: 'Lunas tunai via bendahara' };
-      y2026.payments['mrd-1']['Februari'] = { status: 'Lunas', note: 'Lunas tepat waktu' };
-      y2026.payments['mrd-1']['Maret'] = { status: 'Sebagian', note: 'Dibayar sebagian awal bulan' };
+      y2026.payments['mrd-1']['Januari'] = { status: 'Lunas', amount: 50000, note: 'Lunas tunai via bendahara' };
+      y2026.payments['mrd-1']['Februari'] = { status: 'Lunas', amount: 50000, note: 'Lunas tepat waktu' };
+      y2026.payments['mrd-1']['Maret'] = { status: 'Sebagian', amount: 25000, note: 'Dibayar sebagian awal bulan' };
 
-      y2026.payments['mrd-2']['Januari'] = { status: 'Lunas', note: 'Lunas' };
-      y2026.payments['mrd-2']['Februari'] = { status: 'Lunas', note: 'Lunas' };
+      y2026.payments['mrd-2']['Januari'] = { status: 'Lunas', amount: 50000, note: 'Lunas' };
+      y2026.payments['mrd-2']['Februari'] = { status: 'Lunas', amount: 50000, note: 'Lunas' };
 
-      y2026.payments['mrd-3']['Januari'] = { status: 'Sebagian', note: 'Baru masuk sebagian' };
+      y2026.payments['mrd-3']['Januari'] = { status: 'Sebagian', amount: 30000, note: 'Baru masuk sebagian' };
 
-      y2026.payments['mrd-4']['Januari'] = { status: 'Lunas', note: 'Lunas' };
+      y2026.payments['mrd-4']['Januari'] = { status: 'Lunas', amount: 50000, note: 'Lunas' };
 
-      y2026.payments['mrd-5']['Januari'] = { status: 'Lunas', note: 'Lunas infaq Januari' };
-      y2026.payments['mrd-5']['Februari'] = { status: 'Sebagian', note: 'Cicilan tahap 1' };
+      y2026.payments['mrd-5']['Januari'] = { status: 'Lunas', amount: 50000, note: 'Lunas infaq Januari' };
+      y2026.payments['mrd-5']['Februari'] = { status: 'Sebagian', amount: 20000, note: 'Cicilan tahap 1' };
 
       const y2025 = createEmptyYearMatrix(students);
       MONTHS.slice(0, 6).forEach((m) => {
-        y2025.payments['mrd-1'][m] = { status: 'Lunas', note: 'Lunas semester 1' };
-        y2025.payments['mrd-2'][m] = { status: 'Lunas', note: 'Lunas semester 1' };
-        y2025.payments['mrd-5'][m] = { status: 'Lunas', note: 'Lunas semester 1' };
+        y2025.payments['mrd-1'][m] = { status: 'Lunas', amount: 50000, note: 'Lunas semester 1' };
+        y2025.payments['mrd-2'][m] = { status: 'Lunas', amount: 50000, note: 'Lunas semester 1' };
+        y2025.payments['mrd-5'][m] = { status: 'Lunas', amount: 50000, note: 'Lunas semester 1' };
       });
 
       return {
@@ -350,7 +351,7 @@
           mainText:
             'Assalamu’alaikum Warahmatullahi Wabarakatuh. Kegiatan belajar mengajar TPA AL-IKHLASH berjalan rutin pukul 16.00 – 17.30 WIB. Mohon perhatian terkait kelengkapan perlengkapan mengaji dan informasi infaq bulanan.',
           studentAnnouncement:
-            'Semangat murajaah hafalan dan menjaga adab yang baik ya! Silakan cek status infaq bulanan serta catatan pembayaran di portal murid.',
+            'Semangat murajaah hafalan dan menjaga adab yang baik ya! Silakan cek nominal, status infaq bulanan, serta catatan pembayaran di portal murid.',
           displayMode: 'marquee',
           speedSeconds: 22,
         },
@@ -979,16 +980,42 @@
       };
     }
 
+    function getStudentYearInfaqSummary(year, studentId) {
+      ensureYearStructure(year);
+      const rowPayments = db.infaqYears[year].payments[studentId] || {};
+      let totalAmount = 0;
+      let lunasCount = 0;
+      let sebagianCount = 0;
+      let belumLunasCount = 0;
+
+      MONTHS.forEach((m) => {
+        const cell = normalizeInfaqCell(rowPayments[m]);
+        totalAmount += cell.amount;
+        if (cell.status === 'Lunas') lunasCount++;
+        else if (cell.status === 'Sebagian') sebagianCount++;
+        else if (cell.status === 'Belum Lunas') belumLunasCount++;
+      });
+
+      return {
+        totalAmount,
+        lunasCount,
+        sebagianCount,
+        belumLunasCount,
+      };
+    }
+
     function getYearInfaqStats(year) {
       ensureYearStructure(year);
       const payments = db.infaqYears[year].payments;
       let lunasCount = 0;
       let sebagianCount = 0;
       let belumLunasCount = 0;
+      let totalNominalYear = 0;
 
       db.students.forEach((st) => {
         MONTHS.forEach((m) => {
           const cell = normalizeInfaqCell(payments[st.id]?.[m]);
+          totalNominalYear += cell.amount;
           if (cell.status === 'Lunas') lunasCount++;
           else if (cell.status === 'Sebagian') sebagianCount++;
           else if (cell.status === 'Belum Lunas') belumLunasCount++;
@@ -999,6 +1026,7 @@
         lunasCount,
         sebagianCount,
         belumLunasCount,
+        totalNominalYear,
       };
     }
 
@@ -1424,11 +1452,13 @@
 
               <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-card">
                 <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Infaq Lunas (${escapeHtml(ui.selectedInfaqYear)})
+                  Total Infaq (${escapeHtml(ui.selectedInfaqYear)})
                 </p>
-                <p class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">${yearStats.lunasCount}</p>
+                <p class="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-1">${formatRupiah(
+                  yearStats.totalNominalYear
+                )}</p>
                 <p class="text-xs text-slate-500 mt-1">
-                  ${yearStats.sebagianCount} sebagian &bull; ${yearStats.belumLunasCount} belum lunas
+                  ${yearStats.lunasCount} lunas &bull; ${yearStats.sebagianCount} sebagian
                 </p>
               </div>
 
@@ -1780,7 +1810,7 @@
     }
 
     // -----------------------------------------------------------------------
-    // TAB 2: PEMBAYARAN INFAQ BULANAN PER TAHUN (JANUARI–DESEMBER)
+    // TAB 2: PEMBAYARAN INFAQ BULANAN PER TAHUN (JANUARI–DESEMBER) + REKAP MURID & TAHUN
     // -----------------------------------------------------------------------
     function renderAdminInfaqTab() {
       const years = getSortedYears();
@@ -1790,6 +1820,7 @@
       const activeYear = ui.selectedInfaqYear;
       ensureYearStructure(activeYear);
 
+      const yearStats = getYearInfaqStats(activeYear);
       const query = (ui.infaqSearch || '').trim().toLowerCase();
       const filteredStudents = db.students.filter((st) => !query || st.name.toLowerCase().includes(query));
 
@@ -1799,7 +1830,9 @@
             <div>
               <h2 class="text-lg font-bold text-slate-800">Kelola Pembayaran Infaq Bulanan (Januari–Desember)</h2>
               <p class="text-xs text-slate-500">
-                Tambah/hapus tahun infaq serta atur status (Lunas / Belum Lunas / Sebagian / Belum Mengaji) dan catatan setiap bulan.
+                Isi nominal (Rp), status, dan catatan tiap bulan. Rekap otomatis dihitung per murid dan total tahun ${escapeHtml(
+                  activeYear
+                )}.
               </p>
             </div>
 
@@ -1843,6 +1876,33 @@
             </div>
           </div>
 
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div class="p-3.5 rounded-2xl bg-zamrud-50/70 border border-zamrud-200/80">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-zamrud-800">
+                Total Nominal Infaq Tahun ${escapeHtml(activeYear)}
+              </p>
+              <p class="text-lg sm:text-xl font-extrabold text-zamrud-950 mt-0.5">
+                ${formatRupiah(yearStats.totalNominalYear)}
+              </p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200/80">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+                Jumlah Bulan Lunas (${escapeHtml(activeYear)})
+              </p>
+              <p class="text-lg sm:text-xl font-extrabold text-emerald-900 mt-0.5">
+                ${yearStats.lunasCount} Bulan
+              </p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-emas-50/80 border border-emas-200/90">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-emas-800">
+                Sebagian &amp; Belum Lunas (${escapeHtml(activeYear)})
+              </p>
+              <p class="text-lg sm:text-xl font-extrabold text-emas-900 mt-0.5">
+                ${yearStats.sebagianCount} Sebagian &bull; ${yearStats.belumLunasCount} Belum
+              </p>
+            </div>
+          </div>
+
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="text-xs text-slate-600 flex flex-wrap items-center gap-2">
               <span class="font-semibold">Status:</span>
@@ -1862,24 +1922,26 @@
           </div>
 
           <div class="overflow-x-auto custom-scrollbar border border-slate-200 rounded-2xl">
-            <table class="w-full text-left border-collapse min-w-[1220px]">
+            <table class="w-full text-left border-collapse min-w-[1420px]">
               <thead>
                 <tr class="bg-zamrud-900 text-white text-xs uppercase tracking-wider">
                   <th class="py-3.5 px-4 sticky left-0 bg-zamrud-900 z-10 border-r border-zamrud-800">Nama Murid</th>
                   ${MONTHS.map(
-                    (m) => `<th class="py-3.5 px-3 min-w-[170px] border-r border-zamrud-800/60">${m}</th>`
+                    (m) => `<th class="py-3.5 px-3 min-w-[175px] border-r border-zamrud-800/60">${m}</th>`
                   ).join('')}
+                  <th class="py-3.5 px-4 min-w-[190px] bg-zamrud-950">Rekap Tahun ${escapeHtml(activeYear)}</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-200 text-xs">
                 ${
                   filteredStudents.length === 0
                     ? `<tr><td colspan="${
-                        MONTHS.length + 1
+                        MONTHS.length + 2
                       }" class="py-8 text-center text-slate-500 text-sm">Belum ada murid / tidak ada yang cocok.</td></tr>`
                     : filteredStudents
                         .map((st) => {
                           const rowPayments = db.infaqYears[activeYear].payments[st.id] || {};
+                          const stSummary = getStudentYearInfaqSummary(activeYear, st.id);
                           return `
                           <tr class="hover:bg-krem-50/60">
                             <td class="py-3 px-4 font-bold text-slate-800 bg-white sticky left-0 z-10 border-r border-slate-200">
@@ -1900,6 +1962,20 @@
                                       (opt) => `<option value="${opt}" ${cell.status === opt ? 'selected' : ''}>${opt}</option>`
                                     ).join('')}
                                   </select>
+                                  <div class="relative">
+                                    <span class="absolute left-2.5 top-1.5 text-[11px] font-bold text-slate-500">Rp</span>
+                                    <input
+                                      type="number"
+                                      inputmode="numeric"
+                                      min="0"
+                                      step="1"
+                                      value="${cell.amount > 0 ? cell.amount : ''}"
+                                      placeholder="0"
+                                      data-infaq-amount-st="${st.id}"
+                                      data-infaq-amount-month="${m}"
+                                      class="infaq-amount-input w-full pl-7 pr-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                                    />
+                                  </div>
                                   <input
                                     type="text"
                                     value="${escapeHtml(cell.note)}"
@@ -1911,12 +1987,34 @@
                                 </td>
                               `;
                             }).join('')}
+                            <td class="p-3 bg-zamrud-50/40 align-middle">
+                              <p class="text-[11px] font-semibold text-slate-500">Total Tahun ${escapeHtml(activeYear)}</p>
+                              <p class="text-sm font-extrabold text-zamrud-900 mt-0.5">
+                                ${formatRupiah(stSummary.totalAmount)}
+                              </p>
+                              <p class="text-[11px] text-slate-600 mt-1">
+                                ${stSummary.lunasCount}/12 bln lunas &bull; ${stSummary.sebagianCount} sebagian
+                              </p>
+                            </td>
                           </tr>
                         `;
                         })
                         .join('')
                 }
               </tbody>
+              <tfoot>
+                <tr class="bg-krem-100 border-t-2 border-slate-300 text-xs font-extrabold text-slate-800">
+                  <td class="py-3.5 px-4 sticky left-0 bg-krem-100 z-10 border-r border-slate-200">
+                    TOTAL TAHUN ${escapeHtml(activeYear)}
+                  </td>
+                  <td colspan="${MONTHS.length}" class="py-3.5 px-4 text-slate-600 font-semibold">
+                    Akumulasi seluruh murid pada tahun ${escapeHtml(activeYear)}
+                  </td>
+                  <td class="py-3.5 px-4 bg-zamrud-100/80 text-zamrud-950 text-sm">
+                    ${formatRupiah(yearStats.totalNominalYear)}
+                  </td>
+                </tr>
+              </tfoot>
             </table>
           </div>
         </div>
@@ -1964,7 +2062,7 @@
         }
         openConfirmModal({
           title: `Peringatan Hapus Tahun Infaq ${activeYear}`,
-          message: `Seluruh status dan catatan pembayaran infaq pada tahun ${activeYear} akan dihapus permanen. Lanjutkan?`,
+          message: `Seluruh nominal, status, dan catatan pembayaran infaq pada tahun ${activeYear} akan dihapus permanen. Lanjutkan?`,
           okText: 'Ya, Hapus Tahun',
           onConfirm: () => {
             delete db.infaqYears[activeYear];
@@ -1998,9 +2096,44 @@
             onConfirm: () => {
               db.infaqYears[activeYear].payments[stId][month] = {
                 status: nextStatus,
+                amount: prevCell.amount,
                 note: prevCell.note,
               };
               pushDatabaseToCloud(`Status ${month} ${activeYear}: ${nextStatus}.`);
+            },
+          });
+        });
+      });
+
+      document.querySelectorAll('.infaq-amount-input').forEach((inp) => {
+        bindWholeNumberInput(inp);
+        inp.addEventListener('change', () => {
+          const stId = inp.getAttribute('data-infaq-amount-st');
+          const month = inp.getAttribute('data-infaq-amount-month');
+          const parsed = parseWholeNumberInput(inp.value);
+          const nextAmount = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+
+          ensureYearStructure(activeYear);
+          const prevCell = normalizeInfaqCell(db.infaqYears[activeYear].payments[stId][month]);
+          if (prevCell.amount === nextAmount) {
+            inp.value = nextAmount > 0 ? String(nextAmount) : '';
+            return;
+          }
+
+          const studentName = db.students.find((s) => s.id === stId)?.name || 'Murid';
+          openConfirmModal({
+            title: 'Peringatan Perubahan Nominal Infaq',
+            message: `Nominal infaq ${studentName} (${month} ${activeYear}) akan diubah dari ${formatRupiah(
+              prevCell.amount
+            )} menjadi ${formatRupiah(nextAmount)}. Lanjutkan?`,
+            okText: 'Ya, Simpan Nominal',
+            onConfirm: () => {
+              db.infaqYears[activeYear].payments[stId][month] = {
+                status: prevCell.status,
+                amount: nextAmount,
+                note: prevCell.note,
+              };
+              pushDatabaseToCloud(`Nominal ${month} ${activeYear} disimpan.`);
             },
           });
         });
@@ -2025,6 +2158,7 @@
             onConfirm: () => {
               db.infaqYears[activeYear].payments[stId][month] = {
                 status: prevCell.status,
+                amount: prevCell.amount,
                 note: nextNote,
               };
               pushDatabaseToCloud(`Catatan ${month} ${activeYear} disimpan.`);
@@ -2858,15 +2992,7 @@
       ensureYearStructure(year);
 
       const yearPayments = db.infaqYears[year].payments[student.id] || {};
-      let yearLunas = 0;
-      let yearSebagian = 0;
-      let yearBelumLunas = 0;
-      MONTHS.forEach((m) => {
-        const st = normalizeInfaqCell(yearPayments[m]).status;
-        if (st === 'Lunas') yearLunas++;
-        else if (st === 'Sebagian') yearSebagian++;
-        else if (st === 'Belum Lunas') yearBelumLunas++;
-      });
+      const stYearSummary = getStudentYearInfaqSummary(year, student.id);
 
       const ranked = getRankedStudents();
       const myRankInfo = ranked.find((r) => r.id === student.id) || { totalScore: 0, rank: '-' };
@@ -2941,10 +3067,14 @@
             <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-card">
                 <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Infaq Lunas (${escapeHtml(year)})
+                  Total Infaq (${escapeHtml(year)})
                 </p>
-                <p class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">${yearLunas} / 12 Bulan</p>
-                <p class="text-xs text-slate-500 mt-1">${yearSebagian} sebagian &bull; ${yearBelumLunas} belum lunas</p>
+                <p class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">
+                  ${formatRupiah(stYearSummary.totalAmount)}
+                </p>
+                <p class="text-xs text-slate-500 mt-1">
+                  ${stYearSummary.lunasCount}/12 lunas &bull; ${stYearSummary.sebagianCount} sebagian
+                </p>
               </div>
 
               <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-card">
@@ -2992,7 +3122,9 @@
                       <div>
                         <h2 class="text-lg font-bold text-slate-800">Rincian Pembayaran Infaq Tahun ${escapeHtml(year)}</h2>
                         <p class="text-xs text-slate-500">
-                          Status dan catatan pembayaran bulanan untuk tahun ${escapeHtml(year)}.
+                          Total dibayarkan tahun ${escapeHtml(year)}: <strong class="text-emerald-700">${formatRupiah(
+                            stYearSummary.totalAmount
+                          )}</strong> (${stYearSummary.lunasCount}/12 bulan lunas).
                         </p>
                       </div>
                       <div class="flex items-center gap-2">
@@ -3021,6 +3153,9 @@
                                 ${escapeHtml(cell.status)}
                               </span>
                             </div>
+                            <p class="text-sm font-extrabold text-zamrud-900">
+                              ${formatRupiah(cell.amount)}
+                            </p>
                             <p class="text-xs text-slate-600">
                               <span class="font-semibold text-slate-700">Catatan:</span>
                               ${
