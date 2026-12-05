@@ -1358,7 +1358,6 @@
       if (!sortedYears.includes(ui.selectedInfaqYear)) {
         ui.selectedInfaqYear = sortedYears[sortedYears.length - 1];
       }
-      const yearStats = getYearInfaqStats(ui.selectedInfaqYear);
       const dupes = getDuplicatePasswordMap();
 
       const navItems = [
@@ -1468,15 +1467,11 @@
               </div>
 
               <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-card">
-                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Total Infaq (${escapeHtml(ui.selectedInfaqYear)})
-                </p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Infaq Semua Tahun</p>
                 <p class="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-1">${formatRupiah(
-                  yearStats.totalNominalYear
+                  fin.totalInfaqAllYears
                 )}</p>
-                <p class="text-xs text-slate-500 mt-1">
-                  ${yearStats.lunasCount} lunas &bull; ${yearStats.sebagianCount} sebagian
-                </p>
+                <p class="text-xs text-slate-500 mt-1">Akumulasi seluruh tahun (${sortedYears.length} tahun)</p>
               </div>
 
               <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-card">
