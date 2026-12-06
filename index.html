@@ -3,84 +3,97 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TPA AL-IKHLASH — Sistem Informasi & Manajemen TPA</title>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>TPA AL-IKHLASH — Sistem Informasi & Manajemen</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Amiri:wght@700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Amiri:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            arabic: ['Amiri', 'serif'],
-          },
-          colors: {
-            zamrud: {
-              50: '#ecfdf5',
-              100: '#d1fae5',
-              200: '#a7f3d0',
-              300: '#6ee7b7',
-              400: '#34d399',
-              500: '#10b981',
-              600: '#059669',
-              700: '#047857',
-              800: '#065f46',
-              900: '#064e3b',
-              950: '#022c22',
-            },
-            emas: {
-              50: '#fffbeb',
-              100: '#fef3c7',
-              200: '#fde68a',
-              300: '#fcd34d',
-              400: '#fbbf24',
-              500: '#f59e0b',
-              600: '#d97706',
-              700: '#b45309',
-            },
-            krem: {
-              50: '#fafaf9',
-              100: '#f5f5f4',
-              200: '#e7e5e4',
-            },
-          },
-          boxShadow: {
-            soft: '0 12px 32px -12px rgba(6, 95, 70, 0.14)',
-            card: '0 4px 20px -4px rgba(15, 23, 42, 0.06)',
-          },
-        },
-      },
-    };
-  </script>
-  <style>
-    body {
-      background-color: #fafaf9;
-      color: #1e293b;
-      font-family: 'Inter', system-ui, sans-serif;
+  <style type="text/tailwindcss">
+    @theme {
+      --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+      --font-arabic: "Amiri", ui-serif, Georgia, serif;
+
+      --color-zamrud-50: #ecfdf5;
+      --color-zamrud-100: #d1fae5;
+      --color-zamrud-200: #a7f3d0;
+      --color-zamrud-600: #059669;
+      --color-zamrud-700: #047857;
+      --color-zamrud-800: #065f46;
+      --color-zamrud-900: #064e3b;
+      --color-zamrud-950: #022c22;
+
+      --color-krem-50: #fdfbf7;
+      --color-krem-100: #f8f3e8;
+      --color-krem-200: #efe5d1;
+
+      --color-emas-100: #fef3c7;
+      --color-emas-200: #fde68a;
+      --color-emas-300: #fcd34d;
+      --color-emas-400: #fbbf24;
+      --color-emas-500: #f59e0b;
+      --color-emas-600: #d97706;
+      --color-emas-700: #b45309;
+      --color-emas-800: #92400e;
+      --color-emas-900: #78350f;
+
+      --shadow-card: 0 4px 20px -2px rgba(6, 78, 59, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+    }
+
+    @keyframes marqueeScroll {
+      0% {
+        transform: translateX(0%);
+      }
+      100% {
+        transform: translateX(-50%);
+      }
+    }
+
+    .animate-marquee {
+      display: inline-block;
+      white-space: nowrap;
+      will-change: transform;
+      animation: marqueeScroll 22s linear infinite;
+    }
+
+    .animate-marquee:hover {
+      animation-play-state: paused;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-fade-in {
+      animation: fadeIn 0.22s ease-out forwards;
     }
 
     .islamic-pattern {
-      background-color: #065f46;
+      background-color: #064e3b;
       background-image:
-        radial-gradient(circle at 18% 20%, rgba(251, 191, 36, 0.18) 0%, transparent 45%),
-        radial-gradient(circle at 82% 80%, rgba(4, 120, 87, 0.35) 0%, transparent 45%),
-        repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.03) 0px, rgba(255, 255, 255, 0.03) 1px, transparent 1px, transparent 14px),
-        repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.03) 0px, rgba(255, 255, 255, 0.03) 1px, transparent 1px, transparent 14px);
+        radial-gradient(circle at 20% 20%, rgba(251, 191, 36, 0.14) 0%, transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.18) 0%, transparent 45%),
+        repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.025) 0px, rgba(255, 255, 255, 0.025) 1px, transparent 1px, transparent 14px),
+        repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.025) 0px, rgba(255, 255, 255, 0.025) 1px, transparent 1px, transparent 14px);
     }
 
     .custom-scrollbar::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+      height: 8px;
+      width: 8px;
     }
     .custom-scrollbar::-webkit-scrollbar-track {
-      background: #f5f5f4;
+      background: #f8f3e8;
       border-radius: 9999px;
     }
     .custom-scrollbar::-webkit-scrollbar-thumb {
@@ -90,38 +103,15 @@
     .custom-scrollbar::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
     }
-
-    @keyframes marqueeScroll {
-      0% { transform: translateX(100%); }
-      100% { transform: translateX(-100%); }
-    }
-    .animate-marquee {
-      display: inline-block;
-      white-space: nowrap;
-      animation-name: marqueeScroll;
-      animation-timing-function: linear;
-      animation-iteration-count: infinite;
-    }
-    .animate-marquee:hover {
-      animation-play-state: paused;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-fade-in {
-      animation: fadeIn 0.2s ease-out forwards;
-    }
   </style>
 </head>
-<body class="min-h-screen antialiased selection:bg-zamrud-200 selection:text-zamrud-900">
-  <div id="app"></div>
+<body class="bg-krem-50 text-slate-800 font-sans antialiased selection:bg-zamrud-200 selection:text-zamrud-950">
+  <div id="app" class="min-h-screen"></div>
 
-  <!-- Wadah Toast Notifikasi -->
+  <!-- Wadah Notifikasi Toast -->
   <div
     id="toast-container"
-    class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"
+    class="fixed bottom-4 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"
   ></div>
 
   <!-- Modal Konfirmasi Standar untuk Setiap Perubahan / Edit / Hapus Admin -->
@@ -1514,7 +1504,7 @@
               <p class="font-arabic text-xl text-emas-300 leading-none mb-1">بِسْمِ اللَّهِ الرَّحْمٰنِ الرَّحِيْمِ</p>
               <h1 class="text-2xl font-extrabold tracking-tight text-white">TPA AL-IKHLASH</h1>
               <p class="text-xs sm:text-sm text-zamrud-100 mt-1">
-                Sistem Informasi & Manajemen Taman Pendidikan Al-Qur’an
+                Sistem Informasi &amp; Manajemen Taman Pendidikan Al-Qur’an
               </p>
             </div>
 
@@ -1764,7 +1754,7 @@
                     </span>
                   </div>
                   <p class="text-xs text-zamrud-100 hidden sm:block">
-                    Manajemen Murid, Infaq, Peringkat, Pengumuman & Keuangan
+                    Manajemen Murid, Infaq, Peringkat, Pengumuman &amp; Keuangan
                   </p>
                 </div>
               </div>
@@ -1962,7 +1952,7 @@
           <div class="lg:col-span-8 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
               <div>
-                <h2 class="text-lg font-bold text-slate-800">Daftar Murid & Kata Sandi</h2>
+                <h2 class="text-lg font-bold text-slate-800">Daftar Murid &amp; Kata Sandi</h2>
                 <p class="text-xs text-slate-500">
                   Kelola murid atau masuk langsung ke portal murid manapun.
                 </p>
@@ -2199,7 +2189,7 @@
     }
 
     // -----------------------------------------------------------------------
-    // TAB 2: PEMBAYARAN INFAQ BULANAN PER TAHUN + TAMBAH/HAPUS TAHUN PER MURID
+    // TAB 2: PEMBAYARAN INFAQ BULANAN PER TAHUN + TAMBAH/HAPUS TAHUN MINIMALIS
     // -----------------------------------------------------------------------
     function renderAdminInfaqTab() {
       const years = getSortedYears();
@@ -2219,7 +2209,7 @@
             <div>
               <h2 class="text-lg font-bold text-slate-800">Kelola Pembayaran Infaq Bulanan (Januari–Desember)</h2>
               <p class="text-xs text-slate-500 mt-0.5">
-                Atur tahun per murid secara langsung (misal Budi punya 2026 &amp; 2027, Tono hanya 2027) serta isi nominal, status, dan catatan.
+                Pilih tahun aktif, atur tahun pada tiap baris murid, serta kelola status, nominal, dan catatan bulanan.
               </p>
             </div>
 
@@ -2309,10 +2299,10 @@
           </div>
 
           <div class="overflow-x-auto custom-scrollbar border border-slate-200 rounded-2xl">
-            <table class="w-full text-left border-collapse min-w-[1480px]">
+            <table class="w-full text-left border-collapse min-w-[1460px]">
               <thead>
                 <tr class="bg-zamrud-900 text-white text-xs uppercase tracking-wider">
-                  <th class="py-3.5 px-4 min-w-[235px] sticky left-0 bg-zamrud-900 z-10 border-r border-zamrud-800">
+                  <th class="py-3.5 px-3.5 min-w-[190px] sticky left-0 bg-zamrud-900 z-10 border-r border-zamrud-800">
                     Nama Murid &amp; Tahun
                   </th>
                   ${MONTHS.map(
@@ -2339,72 +2329,54 @@
 
                           return `
                           <tr class="hover:bg-krem-50/60">
-                            <td class="py-3 px-3.5 bg-white sticky left-0 z-10 border-r border-slate-200 align-top space-y-2">
-                              <div class="flex items-center justify-between gap-2">
-                                <span class="font-bold text-slate-800 text-sm">${escapeHtml(st.name)}</span>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                  hasActiveYear
-                                    ? 'bg-emerald-100 text-emerald-800'
-                                    : 'bg-slate-100 text-slate-500'
-                                }">
-                                  ${hasActiveYear ? `Ada ${escapeHtml(activeYear)}` : `Tanpa ${escapeHtml(activeYear)}`}
-                                </span>
-                              </div>
+                            <td class="py-2.5 px-3 bg-white sticky left-0 z-10 border-r border-slate-200 align-top space-y-1.5">
+                              <div class="font-bold text-slate-800 text-sm leading-tight">${escapeHtml(st.name)}</div>
 
                               <div class="flex flex-wrap items-center gap-1">
-                                ${
-                                  stYears.length === 0
-                                    ? `<span class="text-[11px] italic text-slate-400">Belum ada tahun</span>`
-                                    : stYears
-                                        .map(
-                                          (yr) => `
-                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold border ${
-                                          yr === activeYear
-                                            ? 'bg-zamrud-100 text-zamrud-900 border-zamrud-300'
-                                            : 'bg-krem-100 text-slate-700 border-slate-200'
-                                        }">
-                                          <span>${escapeHtml(yr)}</span>
-                                          <button
-                                            type="button"
-                                            data-remove-student-year-st="${st.id}"
-                                            data-remove-student-year="${yr}"
-                                            title="Hapus tahun ${escapeHtml(yr)} dari ${escapeHtml(st.name)}"
-                                            class="text-rose-600 hover:text-rose-800 font-extrabold leading-none cursor-pointer"
-                                          >
-                                            &times;
-                                          </button>
-                                        </span>
-                                      `
-                                        )
-                                        .join('')
-                                }
+                                ${stYears
+                                  .map(
+                                    (yr) => `
+                                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold ${
+                                    yr === activeYear
+                                      ? 'bg-zamrud-100 text-zamrud-900'
+                                      : 'bg-krem-100 text-slate-600'
+                                  }">
+                                    <span>${escapeHtml(yr)}</span>
+                                    <button
+                                      type="button"
+                                      data-remove-student-year-st="${st.id}"
+                                      data-remove-student-year="${yr}"
+                                      title="Hapus ${escapeHtml(yr)}"
+                                      class="text-slate-400 hover:text-rose-600 font-bold leading-none cursor-pointer"
+                                    >&times;</button>
+                                  </span>
+                                `
+                                  )
+                                  .join('')}
                               </div>
 
-                              <div class="flex items-center gap-1 pt-0.5">
+                              <div class="inline-flex items-center rounded-md border border-slate-200 bg-krem-50/70 overflow-hidden">
                                 <input
                                   type="text"
                                   inputmode="numeric"
                                   maxlength="4"
                                   value="${escapeHtml(draftYearVal)}"
-                                  placeholder="Thn (2027)"
+                                  placeholder="YYYY"
                                   data-student-year-input="${st.id}"
-                                  class="student-year-input w-24 px-2 py-1 rounded-lg border border-slate-300 text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                                  class="student-year-input w-12 px-1.5 py-0.5 bg-transparent text-[11px] text-slate-700 placeholder-slate-400 focus:outline-none"
                                 />
                                 <button
                                   type="button"
                                   data-add-student-year="${st.id}"
-                                  class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-zamrud-700 hover:bg-zamrud-800 text-white transition cursor-pointer"
-                                >
-                                  + Thn
-                                </button>
+                                  title="Tambah tahun"
+                                  class="px-1.5 py-0.5 text-[11px] font-bold text-zamrud-800 hover:bg-zamrud-100 border-l border-slate-200 cursor-pointer leading-none"
+                                >+</button>
                               </div>
                             </td>
                             ${
                               !hasActiveYear
                                 ? `<td colspan="${MONTHS.length}" class="p-4 text-center text-slate-400 italic bg-krem-50/40">
-                                    Murid "${escapeHtml(st.name)}" tidak terdaftar pada tahun ${escapeHtml(
-                                      activeYear
-                                    )}. Tambahkan tahun ${escapeHtml(activeYear)} pada kolom kiri untuk mengisi infaq.
+                                    Tidak ada data tahun ${escapeHtml(activeYear)}
                                    </td>`
                                 : MONTHS.map((m) => {
                                     const cell = normalizeInfaqCell(rowPayments[m]);
@@ -2451,9 +2423,7 @@
                             <td class="p-3 bg-zamrud-50/40 align-middle">
                               ${
                                 !hasActiveYear
-                                  ? `<p class="text-[11px] text-slate-400 italic">Tidak ada data ${escapeHtml(
-                                      activeYear
-                                    )}</p>`
+                                  ? `<p class="text-[11px] text-slate-400 italic">-</p>`
                                   : `<p class="text-[11px] font-semibold text-slate-500">Total Tahun ${escapeHtml(
                                       activeYear
                                     )}</p>
@@ -2536,9 +2506,16 @@
 
       document.querySelectorAll('.student-year-input').forEach((inp) => {
         bindWholeNumberInput(inp);
-        inp.addEventListener('input', (e) => {
+        inp.addEventListener('input', () => {
           const stId = inp.getAttribute('data-student-year-input');
-          if (stId) ui.studentYearInputs[stId] = e.target.value;
+          if (stId) ui.studentYearInputs[stId] = inp.value;
+        });
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            const stId = inp.getAttribute('data-student-year-input');
+            document.querySelector(`[data-add-student-year="${stId}"]`)?.click();
+          }
         });
       });
 
@@ -3414,7 +3391,7 @@
           <div class="lg:col-span-8 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 class="text-lg font-bold text-slate-800">Laporan Pemasukan & Pengeluaran</h2>
+                <h2 class="text-lg font-bold text-slate-800">Laporan Pemasukan &amp; Pengeluaran</h2>
                 <p class="text-xs text-slate-500">
                   Masuk: <strong class="text-emerald-700">${formatRupiah(fin.totalIncome)}</strong> &bull;
                   Keluar: <strong class="text-rose-700">${formatRupiah(fin.totalExpense)}</strong> &bull;
@@ -3468,7 +3445,7 @@
                   <tr class="border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500 bg-krem-100">
                     <th class="py-3 px-3">Tanggal</th>
                     <th class="py-3 px-3">Jenis</th>
-                    <th class="py-3 px-3">Uraian & Keterangan</th>
+                    <th class="py-3 px-3">Uraian &amp; Keterangan</th>
                     <th class="py-3 px-3 text-right">Nominal</th>
                     <th class="py-3 px-3 text-right">Aksi</th>
                   </tr>
@@ -3693,7 +3670,7 @@
                       ${escapeHtml(syncStatusText)}
                     </span>
                   </div>
-                  <p class="text-xs text-zamrud-100">Informasi Infaq Bulanan, Peringkat & Pengumuman</p>
+                  <p class="text-xs text-zamrud-100">Informasi Infaq Bulanan, Peringkat &amp; Pengumuman</p>
                 </div>
               </div>
 
@@ -3786,7 +3763,7 @@
                     : 'bg-white text-slate-600 border border-slate-200 hover:bg-krem-100'
                 }"
               >
-                Peringkat & Riwayat Skor
+                Peringkat &amp; Riwayat Skor
               </button>
             </div>
 
