@@ -169,7 +169,81 @@
     </div>
   </div>
 
-  <!-- Modal Peringatan Ekstra Berlapis (Reset Data Awal / Hapus Poin Massal) -->
+  <!-- Modal Konfirmasi Geser ke Kanan (Hapus Murid) -->
+  <div
+    id="slide-delete-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="slide-delete-title"
+  >
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-2 border-rose-200 animate-fade-in space-y-5">
+      <div class="flex items-start gap-3.5">
+        <div class="w-11 h-11 rounded-2xl bg-rose-100 text-rose-700 border border-rose-300 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+            />
+          </svg>
+        </div>
+        <div class="flex-1">
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-rose-100 text-rose-800 border border-rose-200 mb-1">
+            Konfirmasi Geser
+          </span>
+          <h3 id="slide-delete-title" class="text-lg font-extrabold text-slate-900">Hapus Data Murid?</h3>
+          <p id="slide-delete-message" class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+            Geser tombol ke kanan untuk mengonfirmasi penghapusan data murid.
+          </p>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <div
+          id="slide-delete-track"
+          class="relative h-14 rounded-2xl bg-rose-50 border-2 border-rose-200 overflow-hidden select-none touch-none flex items-center justify-center"
+        >
+          <div
+            id="slide-delete-fill"
+            class="absolute inset-y-0 left-0 bg-rose-500/20 pointer-events-none transition-none"
+            style="width: 0%;"
+          ></div>
+          <span
+            id="slide-delete-label"
+            class="text-xs sm:text-sm font-bold text-rose-800 pointer-events-none px-12 text-center"
+          >
+            Geser ke kanan untuk hapus &rarr;
+          </span>
+          <button
+            id="slide-delete-thumb"
+            type="button"
+            aria-label="Geser ke kanan untuk menghapus"
+            class="absolute left-1 top-1 bottom-1 w-12 rounded-xl bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white shadow-md flex items-center justify-center cursor-grab active:cursor-grabbing transition-colors z-10"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-500 text-center">
+          Lepaskan di ujung kanan untuk mengeksekusi penghapusan.
+        </p>
+      </div>
+
+      <div class="flex justify-end">
+        <button
+          id="slide-delete-cancel-btn"
+          type="button"
+          class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-krem-100 hover:bg-krem-200 border border-slate-200 transition cursor-pointer"
+        >
+          Batal
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Peringatan Ekstra Berlapis (Reset Data Awal / Hapus Poin Massal / Hapus Tahun Infaq) -->
   <div
     id="reset-guard-modal"
     class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4"
@@ -339,6 +413,7 @@
           '2025': y2025,
           '2026': y2026,
         },
+        disabledStudentYears: {},
         scoreLogs: [
           { id: 'scr-1', studentId: 'mrd-1', delta: 15, reason: 'Hafalan surat pendek lancar & tepat waktu', date: '02 Des 2026, 16:30' },
           { id: 'scr-2', studentId: 'mrd-2', delta: 20, reason: 'Murajaah harian terbaik pekan ini', date: '03 Des 2026, 16:45' },
@@ -397,6 +472,24 @@
         infaqYears['2026'] = createEmptyYearMatrix(students);
       }
 
+      const rawDisabled =
+        raw.disabledStudentYears && typeof raw.disabledStudentYears === 'object' ? raw.disabledStudentYears : {};
+      const disabledStudentYears = {};
+      Object.keys(infaqYears).forEach((yr) => {
+        if (rawDisabled[yr] === true) {
+          disabledStudentYears[yr] = { _all: true };
+        } else if (rawDisabled[yr] && typeof rawDisabled[yr] === 'object') {
+          const entry = {};
+          if (rawDisabled[yr]._all === true) entry._all = true;
+          students.forEach((st) => {
+            if (rawDisabled[yr][st.id] === true) entry[st.id] = true;
+          });
+          if (Object.keys(entry).length > 0) {
+            disabledStudentYears[yr] = entry;
+          }
+        }
+      });
+
       const scoreLogs = Array.isArray(raw.scoreLogs)
         ? raw.scoreLogs.map((item, idx) => ({
             id: typeof item.id === 'string' && item.id ? item.id : `scr-${idx + 1}`,
@@ -436,6 +529,7 @@
       return {
         students,
         infaqYears,
+        disabledStudentYears,
         scoreLogs,
         announcementConfig,
         transactions,
@@ -445,6 +539,8 @@
     function buildCloudPayload() {
       return {
         ...db,
+        disabledStudentYears:
+          db.disabledStudentYears && typeof db.disabledStudentYears === 'object' ? db.disabledStudentYears : {},
         transactions: Array.isArray(db.transactions) && db.transactions.length > 0 ? db.transactions : [],
         scoreLogs: Array.isArray(db.scoreLogs) && db.scoreLogs.length > 0 ? db.scoreLogs : [],
       };
@@ -564,6 +660,7 @@
           lastCloudSnapshot = serialized;
           localStorage.setItem(STORAGE_KEY, serialized);
           syncAllYearsWithStudents();
+          pruneInvalidSelectedScoreStudents();
 
           if (session.role === 'student' && session.studentId) {
             const exists = db.students.some((s) => s.id === session.studentId);
@@ -613,6 +710,7 @@
       newYearInput: '',
 
       selectedScoreStudentId: db.students[0]?.id || '',
+      selectedScoreStudentIds: [],
       scoreActionType: 'add',
 
       financeFilter: 'all',
@@ -620,6 +718,14 @@
       studentPortalYear: Object.keys(db.infaqYears).sort().pop() || '2026',
       studentPortalTab: 'infaq',
     };
+
+    function pruneInvalidSelectedScoreStudents() {
+      const validIds = new Set(db.students.map((s) => s.id));
+      ui.selectedScoreStudentIds = (ui.selectedScoreStudentIds || []).filter((id) => validIds.has(id));
+      if (ui.selectedScoreStudentId && !validIds.has(ui.selectedScoreStudentId)) {
+        ui.selectedScoreStudentId = db.students[0]?.id || '';
+      }
+    }
 
     // =========================================================================
     // UTILITAS BANTUAN
@@ -746,7 +852,7 @@
     }
 
     // =========================================================================
-    // MODAL KONFIRMASI STANDAR & MODAL PERINGATAN EKSTRA BERLAPIS
+    // MODAL KONFIRMASI STANDAR, MODAL GESER HAPUS MURID & MODAL EKSTRA BERLAPIS
     // =========================================================================
     let pendingConfirmAction = null;
 
@@ -785,6 +891,126 @@
       if (e.target.id === 'confirm-modal') closeConfirmModal();
     });
 
+    // --- Modal Konfirmasi Geser ke Kanan (Hapus Murid) ---
+    let pendingSlideDeleteAction = null;
+    let isSlidingDelete = false;
+    let slideStartX = 0;
+    let currentSlideOffset = 0;
+
+    function resetSlideDeleteThumb() {
+      const thumb = document.getElementById('slide-delete-thumb');
+      const fill = document.getElementById('slide-delete-fill');
+      const label = document.getElementById('slide-delete-label');
+      currentSlideOffset = 0;
+      if (thumb) {
+        thumb.style.transition = 'transform 0.18s ease-out';
+        thumb.style.transform = 'translateX(0px)';
+      }
+      if (fill) {
+        fill.style.transition = 'width 0.18s ease-out';
+        fill.style.width = '0%';
+      }
+      if (label) {
+        label.textContent = 'Geser ke kanan untuk hapus →';
+      }
+    }
+
+    function openSlideDeleteModal({ title, message, onConfirm }) {
+      const modal = document.getElementById('slide-delete-modal');
+      const titleEl = document.getElementById('slide-delete-title');
+      const msgEl = document.getElementById('slide-delete-message');
+      if (!modal || !titleEl || !msgEl) return;
+
+      titleEl.textContent = title || 'Hapus Data Murid?';
+      msgEl.textContent = message || 'Geser tombol ke kanan untuk mengonfirmasi penghapusan.';
+      pendingSlideDeleteAction = onConfirm;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      resetSlideDeleteThumb();
+    }
+
+    function closeSlideDeleteModal() {
+      const modal = document.getElementById('slide-delete-modal');
+      if (!modal) return;
+      isSlidingDelete = false;
+      pendingSlideDeleteAction = null;
+      resetSlideDeleteThumb();
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function getMaxSlideDistance() {
+      const track = document.getElementById('slide-delete-track');
+      const thumb = document.getElementById('slide-delete-thumb');
+      if (!track || !thumb) return 180;
+      return Math.max(40, track.clientWidth - thumb.clientWidth - 8);
+    }
+
+    function updateSlidePosition(clientX) {
+      const maxDist = getMaxSlideDistance();
+      const nextOffset = Math.min(maxDist, Math.max(0, clientX - slideStartX));
+      currentSlideOffset = nextOffset;
+
+      const thumb = document.getElementById('slide-delete-thumb');
+      const fill = document.getElementById('slide-delete-fill');
+      const label = document.getElementById('slide-delete-label');
+
+      if (thumb) {
+        thumb.style.transition = 'none';
+        thumb.style.transform = `translateX(${nextOffset}px)`;
+      }
+      const ratio = maxDist > 0 ? nextOffset / maxDist : 0;
+      if (fill) {
+        fill.style.transition = 'none';
+        fill.style.width = `${Math.round(ratio * 100)}%`;
+      }
+      if (label) {
+        label.textContent = ratio >= 0.85 ? 'Lepaskan untuk menghapus!' : 'Geser ke kanan untuk hapus →';
+      }
+    }
+
+    function finishSlideGesture() {
+      if (!isSlidingDelete) return;
+      isSlidingDelete = false;
+      const maxDist = getMaxSlideDistance();
+      const reachedEnd = maxDist > 0 && currentSlideOffset >= maxDist * 0.85;
+
+      if (reachedEnd) {
+        const actionFn = pendingSlideDeleteAction;
+        closeSlideDeleteModal();
+        if (typeof actionFn === 'function') actionFn();
+      } else {
+        resetSlideDeleteThumb();
+      }
+    }
+
+    const slideThumbEl = document.getElementById('slide-delete-thumb');
+    slideThumbEl?.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      isSlidingDelete = true;
+      slideStartX = e.clientX - currentSlideOffset;
+      slideThumbEl.setPointerCapture?.(e.pointerId);
+    });
+    slideThumbEl?.addEventListener('pointermove', (e) => {
+      if (!isSlidingDelete) return;
+      updateSlidePosition(e.clientX);
+    });
+    slideThumbEl?.addEventListener('pointerup', finishSlideGesture);
+    slideThumbEl?.addEventListener('pointercancel', finishSlideGesture);
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isSlidingDelete) return;
+      updateSlidePosition(e.clientX);
+    });
+    window.addEventListener('pointerup', finishSlideGesture);
+
+    document.getElementById('slide-delete-cancel-btn')?.addEventListener('click', closeSlideDeleteModal);
+    document.getElementById('slide-delete-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'slide-delete-modal') closeSlideDeleteModal();
+    });
+
+    // --- Modal Peringatan Ekstra Berlapis ---
     let extraGuardConfig = {
       keyword: 'RESET',
       onExecute: null,
@@ -889,9 +1115,41 @@
           ui.selectedInfaqYear = getSortedYears().pop() || '2026';
           ui.studentPortalYear = ui.selectedInfaqYear;
           ui.selectedScoreStudentId = db.students[0]?.id || '';
+          ui.selectedScoreStudentIds = [];
           ui.editingStudentId = null;
           ui.studentFormDraft = { name: '', password: '' };
           pushDatabaseToCloud('Seluruh data berhasil direset ke data awal.');
+        },
+      });
+    }
+
+    function openDeleteYearGuardModal(yearToDelete) {
+      ensureYearStructure(yearToDelete);
+      const stats = getYearInfaqStats(yearToDelete);
+      openExtraGuardModal({
+        title: `Hapus Seluruh Data Infaq Tahun ${yearToDelete}?`,
+        subtitle: `Tindakan ini akan menghapus seluruh nominal, status pembayaran, dan catatan infaq Januari–Desember pada tahun ${yearToDelete}.`,
+        summaryLabel: `Ringkasan Data Infaq Tahun ${yearToDelete} yang Akan Dihapus:`,
+        summaryItems: [
+          { label: 'Tahun Target', value: `Tahun ${yearToDelete}` },
+          { label: 'Total Nominal', value: formatRupiah(stats.totalNominalYear) },
+          { label: 'Bulan Lunas', value: `${stats.lunasCount} bulan` },
+          { label: 'Sebagian / Belum', value: `${stats.sebagianCount} / ${stats.belumLunasCount}` },
+          { label: 'Murid Tercakup', value: `${db.students.length} murid` },
+        ],
+        ackText: `Saya memahami bahwa menghapus tahun infaq ${yearToDelete} akan menghilangkan seluruh catatan pembayaran (${formatRupiah(
+          stats.totalNominalYear
+        )}) pada tahun tersebut secara permanen.`,
+        keyword: 'HAPUS TAHUN',
+        okText: `Hapus Tahun ${yearToDelete}`,
+        onExecute: () => {
+          delete db.infaqYears[yearToDelete];
+          if (db.disabledStudentYears) {
+            delete db.disabledStudentYears[yearToDelete];
+          }
+          const remaining = getSortedYears();
+          ui.selectedInfaqYear = remaining[remaining.length - 1];
+          pushDatabaseToCloud(`Tahun infaq ${yearToDelete} telah dihapus.`);
         },
       });
     }
@@ -950,6 +1208,35 @@
 
     function syncAllYearsWithStudents() {
       getSortedYears().forEach((yr) => ensureYearStructure(yr));
+    }
+
+    function isYearDisabledForStudents(year) {
+      const yrEntry = db.disabledStudentYears?.[year];
+      if (!yrEntry) return false;
+      if (yrEntry === true || yrEntry._all === true) return true;
+      return db.students.length > 0 && db.students.every((st) => yrEntry[st.id] === true);
+    }
+
+    function isYearDisabledForStudent(year, studentId) {
+      const yrEntry = db.disabledStudentYears?.[year];
+      if (!yrEntry) return false;
+      if (yrEntry === true || yrEntry._all === true) return true;
+      return Boolean(yrEntry[studentId]);
+    }
+
+    function getVisibleYearsForStudent(studentId) {
+      return getSortedYears().filter((yr) => !isYearDisabledForStudent(yr, studentId));
+    }
+
+    function setYearDisabledForAllStudents(year, disabled) {
+      if (!db.disabledStudentYears || typeof db.disabledStudentYears !== 'object') {
+        db.disabledStudentYears = {};
+      }
+      if (disabled) {
+        db.disabledStudentYears[year] = { _all: true };
+      } else {
+        delete db.disabledStudentYears[year];
+      }
     }
 
     function getDuplicatePasswordMap() {
@@ -1368,7 +1655,8 @@
           session.impersonatingAdmin = false;
           ui.loginPasswordInput = '';
           ui.loginError = '';
-          ui.studentPortalYear = getSortedYears().pop() || '2026';
+          const visibleYears = getVisibleYearsForStudent(matchedStudent.id);
+          ui.studentPortalYear = visibleYears[visibleYears.length - 1] || '';
           ui.studentPortalTab = 'infaq';
           showToast(`Selamat datang, ${matchedStudent.name}!`, 'success');
           renderApp();
@@ -1812,16 +2100,19 @@
           const st = db.students.find((s) => s.id === id);
           if (!st) return;
 
-          openConfirmModal({
-            title: `Peringatan Hapus Murid "${st.name}"`,
-            message: `Data murid "${st.name}", catatan infaq, serta riwayat skor miliknya akan dihapus permanen. Lanjutkan?`,
-            okText: 'Ya, Hapus Murid',
+          openSlideDeleteModal({
+            title: `Hapus Murid "${st.name}"?`,
+            message: `Data murid "${st.name}", catatan infaq, serta riwayat skor miliknya akan dihapus permanen. Geser ke kanan untuk konfirmasi.`,
             onConfirm: () => {
               db.students = db.students.filter((s) => s.id !== id);
               db.scoreLogs = db.scoreLogs.filter((l) => l.studentId !== id);
+              ui.selectedScoreStudentIds = (ui.selectedScoreStudentIds || []).filter((sid) => sid !== id);
               getSortedYears().forEach((yr) => {
                 if (db.infaqYears[yr]?.payments) {
                   delete db.infaqYears[yr].payments[id];
+                }
+                if (db.disabledStudentYears?.[yr]?.[id]) {
+                  delete db.disabledStudentYears[yr][id];
                 }
               });
               if (ui.editingStudentId === id) {
@@ -1846,7 +2137,8 @@
           session.role = 'student';
           session.studentId = st.id;
           session.impersonatingAdmin = true;
-          ui.studentPortalYear = getSortedYears().pop() || '2026';
+          const visibleYears = getVisibleYearsForStudent(st.id);
+          ui.studentPortalYear = visibleYears[visibleYears.length - 1] || '';
           ui.studentPortalTab = 'infaq';
           showToast(`Masuk ke portal murid: ${st.name}`, 'info');
           renderApp();
@@ -1865,6 +2157,7 @@
       const activeYear = ui.selectedInfaqYear;
       ensureYearStructure(activeYear);
 
+      const isYearDisabled = isYearDisabledForStudents(activeYear);
       const yearStats = getYearInfaqStats(activeYear);
       const query = (ui.infaqSearch || '').trim().toLowerCase();
       const filteredStudents = db.students.filter((st) => !query || st.name.toLowerCase().includes(query));
@@ -1873,8 +2166,19 @@
         <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card space-y-5">
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
-              <h2 class="text-lg font-bold text-slate-800">Kelola Pembayaran Infaq Bulanan (Januari–Desember)</h2>
-              <p class="text-xs text-slate-500">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 class="text-lg font-bold text-slate-800">Kelola Pembayaran Infaq Bulanan (Januari–Desember)</h2>
+                ${
+                  isYearDisabled
+                    ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-800 border border-rose-200">
+                        Tahun ${escapeHtml(activeYear)} Disembunyikan di Murid
+                       </span>`
+                    : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                        Tahun ${escapeHtml(activeYear)} Tampil di Murid
+                       </span>`
+                }
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">
                 Isi nominal (Rp), status, dan catatan tiap bulan. Rekap otomatis dihitung per murid dan total tahun ${escapeHtml(
                   activeYear
                 )}.
@@ -1888,9 +2192,30 @@
                 class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-zamrud-500"
               >
                 ${years
-                  .map((yr) => `<option value="${yr}" ${yr === activeYear ? 'selected' : ''}>${yr}</option>`)
+                  .map(
+                    (yr) =>
+                      `<option value="${yr}" ${yr === activeYear ? 'selected' : ''}>${yr}${
+                        isYearDisabledForStudents(yr) ? ' (Tersembunyi di Murid)' : ''
+                      }</option>`
+                  )
                   .join('')}
               </select>
+
+              <button
+                id="toggle-disable-year-student-btn"
+                type="button"
+                class="px-3 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                  isYearDisabled
+                    ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
+                    : 'bg-emas-50 hover:bg-emas-100 text-emas-800 border-emas-300'
+                }"
+              >
+                ${
+                  isYearDisabled
+                    ? `Tampilkan Tahun ${escapeHtml(activeYear)} di Murid`
+                    : `Sembunyikan Tahun ${escapeHtml(activeYear)} di Murid`
+                }
+              </button>
 
               <button
                 id="delete-year-btn"
@@ -2072,6 +2397,29 @@
         renderApp();
       });
 
+      document.getElementById('toggle-disable-year-student-btn')?.addEventListener('click', () => {
+        const currentlyDisabled = isYearDisabledForStudents(activeYear);
+        const nextDisabled = !currentlyDisabled;
+
+        openConfirmModal({
+          title: nextDisabled
+            ? `Nonaktifkan & Sembunyikan Tahun ${activeYear} pada Murid?`
+            : `Tampilkan Kembali Tahun ${activeYear} pada Murid?`,
+          message: nextDisabled
+            ? `Tahun ${activeYear} akan dinonaktifkan dan disembunyikan dari pilihan tahun serta tampilan Portal Murid.`
+            : `Tahun ${activeYear} akan kembali aktif dan tampil pada Portal Murid.`,
+          okText: nextDisabled ? `Ya, Sembunyikan ${activeYear}` : `Ya, Tampilkan ${activeYear}`,
+          onConfirm: () => {
+            setYearDisabledForAllStudents(activeYear, nextDisabled);
+            pushDatabaseToCloud(
+              nextDisabled
+                ? `Tahun ${activeYear} dinonaktifkan dan disembunyikan dari murid.`
+                : `Tahun ${activeYear} ditampilkan kembali untuk murid.`
+            );
+          },
+        });
+      });
+
       const newYearInp = document.getElementById('new-year-input');
       bindWholeNumberInput(newYearInp);
       newYearInp?.addEventListener('input', (e) => {
@@ -2103,17 +2451,7 @@
           showToast('Minimal harus tersisa 1 tahun infaq.', 'warning');
           return;
         }
-        openConfirmModal({
-          title: `Peringatan Hapus Tahun Infaq ${activeYear}`,
-          message: `Seluruh nominal, status, dan catatan pembayaran infaq pada tahun ${activeYear} akan dihapus permanen. Lanjutkan?`,
-          okText: 'Ya, Hapus Tahun',
-          onConfirm: () => {
-            delete db.infaqYears[activeYear];
-            const remaining = getSortedYears();
-            ui.selectedInfaqYear = remaining[remaining.length - 1];
-            pushDatabaseToCloud(`Tahun infaq ${activeYear} telah dihapus.`);
-          },
-        });
+        openDeleteYearGuardModal(activeYear);
       });
 
       document.getElementById('infaq-search-input')?.addEventListener('input', (e) => {
@@ -2212,13 +2550,18 @@
     }
 
     // -----------------------------------------------------------------------
-    // TAB 3: PERINGKAT MURID (TAMBAH, KURANGI, HAPUS SATUAN & HAPUS MASSAL)
+    // TAB 3: PERINGKAT MURID (SATUAN, MASSAL MULTI-MURID, HAPUS SATUAN & MASSAL)
     // -----------------------------------------------------------------------
     function renderAdminRankingTab() {
+      pruneInvalidSelectedScoreStudents();
       const ranked = getRankedStudents();
       if (!ui.selectedScoreStudentId && db.students.length > 0) {
         ui.selectedScoreStudentId = db.students[0].id;
       }
+
+      const selectedIds = ui.selectedScoreStudentIds || [];
+      const selectedStudentsList = db.students.filter((s) => selectedIds.includes(s.id));
+      const isBulkMode = selectedStudentsList.length > 0;
 
       const selectedLogs = (db.scoreLogs || []).filter((l) => l.studentId === ui.selectedScoreStudentId);
       const selectedStudent = db.students.find((s) => s.id === ui.selectedScoreStudentId);
@@ -2230,33 +2573,99 @@
             <div>
               <h2 class="text-lg font-bold text-slate-800">Atur Skor Peringkat Murid</h2>
               <p class="text-xs text-slate-500">
-                Tambah, kurangi, atau hapus catatan poin yang sudah diberikan.
+                Centang satu atau beberapa murid untuk ubah poin massal, atau pilih 1 murid di dropdown jika tidak ada yang dicentang.
               </p>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-krem-50 border border-slate-200/90 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Pilih Multi-Murid (${selectedStudentsList.length} terpilih)
+                </span>
+                <div class="flex items-center gap-2">
+                  <button
+                    id="select-all-score-students-btn"
+                    type="button"
+                    class="text-[11px] font-bold text-zamrud-700 hover:text-zamrud-900 underline cursor-pointer"
+                  >
+                    Pilih Semua
+                  </button>
+                  ${
+                    selectedStudentsList.length > 0
+                      ? `<button
+                          id="clear-selected-score-students-btn"
+                          type="button"
+                          class="text-[11px] font-bold text-rose-600 hover:text-rose-800 underline cursor-pointer"
+                        >
+                          Bersihkan
+                        </button>`
+                      : ''
+                  }
+                </div>
+              </div>
+
+              <div class="max-h-36 overflow-y-auto custom-scrollbar space-y-1.5 pr-1">
+                ${
+                  db.students.length === 0
+                    ? `<p class="text-xs text-slate-500 py-2 text-center">Belum ada murid terdaftar.</p>`
+                    : db.students
+                        .map((st) => {
+                          const checked = selectedIds.includes(st.id);
+                          return `
+                          <label class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white border ${
+                            checked ? 'border-zamrud-400 bg-zamrud-50/50' : 'border-slate-200/80'
+                          } cursor-pointer text-xs">
+                            <span class="flex items-center gap-2 min-w-0">
+                              <input
+                                type="checkbox"
+                                data-score-multi-checkbox="${st.id}"
+                                ${checked ? 'checked' : ''}
+                                class="w-4 h-4 rounded border-slate-300 text-zamrud-700 focus:ring-zamrud-500 cursor-pointer"
+                              />
+                              <span class="font-bold text-slate-800 truncate">${escapeHtml(st.name)}</span>
+                            </span>
+                            <span class="text-[11px] font-semibold text-slate-500 shrink-0">
+                              ${getStudentTotalScore(st.id)} pts
+                            </span>
+                          </label>
+                        `;
+                        })
+                        .join('')
+                }
+              </div>
             </div>
 
             <form id="score-form" class="space-y-4">
               <div>
                 <label for="score-student-select" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                  Pilih Murid
+                  ${isBulkMode ? 'Target Murid (Mode Massal Aktif)' : 'Pilih Murid'}
                 </label>
-                <select
-                  id="score-student-select"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-zamrud-500"
-                >
-                  ${
-                    db.students.length === 0
-                      ? `<option value="">Belum ada murid terdaftar</option>`
-                      : db.students
-                          .map(
-                            (st) => `
-                          <option value="${st.id}" ${st.id === ui.selectedScoreStudentId ? 'selected' : ''}>
-                            ${escapeHtml(st.name)} (Skor saat ini: ${getStudentTotalScore(st.id)})
-                          </option>
-                        `
-                          )
-                          .join('')
-                  }
-                </select>
+                ${
+                  isBulkMode
+                    ? `<div class="px-3.5 py-2.5 rounded-xl bg-zamrud-50 border border-zamrud-300 text-xs font-bold text-zamrud-900">
+                        ${selectedStudentsList.length} murid terpilih: ${escapeHtml(
+                        selectedStudentsList.map((s) => s.name).join(', ')
+                      )}
+                       </div>`
+                    : `<select
+                        id="score-student-select"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                      >
+                        ${
+                          db.students.length === 0
+                            ? `<option value="">Belum ada murid terdaftar</option>`
+                            : db.students
+                                .map(
+                                  (st) => `
+                                <option value="${st.id}" ${st.id === ui.selectedScoreStudentId ? 'selected' : ''}>
+                                  ${escapeHtml(st.name)} (Skor saat ini: ${getStudentTotalScore(st.id)})
+                                </option>
+                              `
+                                )
+                                .join('')
+                        }
+                      </select>`
+                }
               </div>
 
               <div>
@@ -2320,7 +2729,11 @@
                 type="submit"
                 class="w-full py-2.5 px-4 rounded-xl bg-zamrud-700 hover:bg-zamrud-800 text-white font-bold text-sm shadow-xs transition cursor-pointer"
               >
-                Simpan Perubahan Skor
+                ${
+                  isBulkMode
+                    ? `Terapkan Skor ke ${selectedStudentsList.length} Murid`
+                    : 'Simpan Perubahan Skor'
+                }
               </button>
             </form>
 
@@ -2412,9 +2825,13 @@
                             ? 'bg-amber-100 text-amber-800 border-amber-200'
                             : 'bg-krem-100 text-slate-600 border-slate-200';
 
+                        const isCheckedMulti = selectedIds.includes(item.id);
+                        const isHighlighted =
+                          isBulkMode ? isCheckedMulti : item.id === ui.selectedScoreStudentId;
+
                         return `
                         <div class="p-3.5 sm:p-4 rounded-2xl border ${
-                          item.id === ui.selectedScoreStudentId
+                          isHighlighted
                             ? 'border-zamrud-400 bg-zamrud-50/40'
                             : 'border-slate-200/80 bg-white'
                         } flex items-center justify-between gap-3 transition">
@@ -2444,34 +2861,57 @@
       `;
     }
 
+    function rerenderRankingTab() {
+      const container = document.getElementById('admin-tab-content');
+      if (!container) return;
+      container.innerHTML = renderAdminRankingTab();
+      attachAdminRankingEvents();
+    }
+
     function attachAdminRankingEvents() {
       bindWholeNumberInput(document.getElementById('score-points-input'));
 
+      document.querySelectorAll('[data-score-multi-checkbox]').forEach((cb) => {
+        cb.addEventListener('change', () => {
+          const stId = cb.getAttribute('data-score-multi-checkbox');
+          if (!stId) return;
+          const set = new Set(ui.selectedScoreStudentIds || []);
+          if (cb.checked) set.add(stId);
+          else set.delete(stId);
+          ui.selectedScoreStudentIds = Array.from(set);
+          if (cb.checked) ui.selectedScoreStudentId = stId;
+          rerenderRankingTab();
+        });
+      });
+
+      document.getElementById('select-all-score-students-btn')?.addEventListener('click', () => {
+        ui.selectedScoreStudentIds = db.students.map((s) => s.id);
+        rerenderRankingTab();
+      });
+
+      document.getElementById('clear-selected-score-students-btn')?.addEventListener('click', () => {
+        ui.selectedScoreStudentIds = [];
+        rerenderRankingTab();
+      });
+
       document.getElementById('score-student-select')?.addEventListener('change', (e) => {
         ui.selectedScoreStudentId = e.target.value;
-        document.getElementById('admin-tab-content').innerHTML = renderAdminRankingTab();
-        attachAdminRankingEvents();
+        rerenderRankingTab();
       });
 
       document.querySelectorAll('[data-score-action]').forEach((btn) => {
         btn.addEventListener('click', () => {
           ui.scoreActionType = btn.getAttribute('data-score-action') === 'subtract' ? 'subtract' : 'add';
-          document.getElementById('admin-tab-content').innerHTML = renderAdminRankingTab();
-          attachAdminRankingEvents();
+          rerenderRankingTab();
         });
       });
 
       document.getElementById('score-form')?.addEventListener('submit', (e) => {
         e.preventDefault();
-        const studentId = document.getElementById('score-student-select')?.value || ui.selectedScoreStudentId;
         const rawPts = parseWholeNumberInput(document.getElementById('score-points-input')?.value);
         const reason = (document.getElementById('score-reason-input')?.value || '').trim();
         const actionType = ui.scoreActionType;
 
-        if (!studentId) {
-          showToast('Pilih murid terlebih dahulu.', 'warning');
-          return;
-        }
         if (!Number.isFinite(rawPts) || rawPts <= 0) {
           showToast('Jumlah poin harus berupa angka bulat lebih dari 0.', 'warning');
           return;
@@ -2482,6 +2922,46 @@
         }
 
         const delta = actionType === 'subtract' ? -rawPts : rawPts;
+        const deltaText = delta >= 0 ? `+${delta}` : `${delta}`;
+        const multiIds = (ui.selectedScoreStudentIds || []).filter((id) =>
+          db.students.some((s) => s.id === id)
+        );
+
+        if (multiIds.length > 0) {
+          const targetNames = multiIds
+            .map((id) => db.students.find((s) => s.id === id)?.name)
+            .filter(Boolean);
+
+          openConfirmModal({
+            title: `Peringatan Perubahan Skor Massal (${targetNames.length} Murid)`,
+            message: `Skor ${targetNames.join(', ')} masing-masing akan ${
+              delta >= 0 ? `ditambah +${delta}` : `dikurangi ${delta}`
+            } poin dengan keterangan: "${reason}". Lanjutkan?`,
+            okText: `Ya, Terapkan ke ${targetNames.length} Murid`,
+            onConfirm: () => {
+              const stamp = nowFormatted();
+              multiIds.forEach((studentId) => {
+                db.scoreLogs.unshift({
+                  id: 'scr-' + studentId + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                  studentId,
+                  delta,
+                  reason,
+                  date: stamp,
+                });
+              });
+              ui.selectedScoreStudentId = multiIds[0];
+              pushDatabaseToCloud(`Skor ${deltaText} diterapkan ke ${targetNames.length} murid.`);
+            },
+          });
+          return;
+        }
+
+        const studentId = document.getElementById('score-student-select')?.value || ui.selectedScoreStudentId;
+        if (!studentId) {
+          showToast('Pilih murid terlebih dahulu.', 'warning');
+          return;
+        }
+
         const studentName = db.students.find((s) => s.id === studentId)?.name || 'Murid';
 
         openConfirmModal({
@@ -2499,7 +2979,7 @@
               date: nowFormatted(),
             });
             ui.selectedScoreStudentId = studentId;
-            pushDatabaseToCloud(`Skor ${delta >= 0 ? `+${delta}` : delta} disimpan.`);
+            pushDatabaseToCloud(`Skor ${deltaText} disimpan.`);
           },
         });
       });
@@ -3017,7 +3497,7 @@
     }
 
     // =========================================================================
-    // PORTAL MURID (PER TAHUN SAJA, TANPA AKUMULASI SEMUA TAHUN)
+    // PORTAL MURID (PER TAHUN SAJA, TAHUN NONAKTIF DISEMBUNYIKAN)
     // =========================================================================
     function renderStudentPortal() {
       const student = db.students.find((s) => s.id === session.studentId);
@@ -3028,15 +3508,23 @@
         return renderLoginScreen();
       }
 
-      const years = getSortedYears();
-      if (!years.includes(ui.studentPortalYear)) {
-        ui.studentPortalYear = years[years.length - 1];
+      const visibleYears = getVisibleYearsForStudent(student.id);
+      const hasVisibleYear = visibleYears.length > 0;
+      if (hasVisibleYear && !visibleYears.includes(ui.studentPortalYear)) {
+        ui.studentPortalYear = visibleYears[visibleYears.length - 1];
+      } else if (!hasVisibleYear) {
+        ui.studentPortalYear = '';
       }
-      const year = ui.studentPortalYear;
-      ensureYearStructure(year);
 
-      const yearPayments = db.infaqYears[year].payments[student.id] || {};
-      const stYearSummary = getStudentYearInfaqSummary(year, student.id);
+      const year = ui.studentPortalYear;
+      if (year) {
+        ensureYearStructure(year);
+      }
+
+      const yearPayments = year ? db.infaqYears[year].payments[student.id] || {} : {};
+      const stYearSummary = year
+        ? getStudentYearInfaqSummary(year, student.id)
+        : { totalAmount: 0, lunasCount: 0, sebagianCount: 0, belumLunasCount: 0 };
 
       const ranked = getRankedStudents();
       const myRankInfo = ranked.find((r) => r.id === student.id) || { totalScore: 0, rank: '-' };
@@ -3111,14 +3599,19 @@
             <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-card">
                 <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Total Infaq (${escapeHtml(year)})
+                  ${year ? `Total Infaq (${escapeHtml(year)})` : 'Total Infaq'}
                 </p>
-                <p class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">
-                  ${formatRupiah(stYearSummary.totalAmount)}
-                </p>
-                <p class="text-xs text-slate-500 mt-1">
-                  ${stYearSummary.lunasCount}/12 lunas &bull; ${stYearSummary.sebagianCount} sebagian
-                </p>
+                ${
+                  !year
+                    ? `<p class="text-lg font-extrabold text-slate-600 mt-1">-</p>
+                       <p class="text-xs text-slate-500 mt-1">Belum ada tahun aktif</p>`
+                    : `<p class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">
+                        ${formatRupiah(stYearSummary.totalAmount)}
+                       </p>
+                       <p class="text-xs text-slate-500 mt-1">
+                        ${stYearSummary.lunasCount}/12 lunas &bull; ${stYearSummary.sebagianCount} sebagian
+                       </p>`
+                }
               </div>
 
               <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-card">
@@ -3164,54 +3657,75 @@
                 ? `<div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
-                        <h2 class="text-lg font-bold text-slate-800">Rincian Pembayaran Infaq Tahun ${escapeHtml(year)}</h2>
-                        <p class="text-xs text-slate-500">
-                          Total dibayarkan tahun ${escapeHtml(year)}: <strong class="text-emerald-700">${formatRupiah(
-                            stYearSummary.totalAmount
-                          )}</strong> (${stYearSummary.lunasCount}/12 bulan lunas).
-                        </p>
+                        <h2 class="text-lg font-bold text-slate-800">
+                          ${
+                            year
+                              ? `Rincian Pembayaran Infaq Tahun ${escapeHtml(year)}`
+                              : 'Rincian Pembayaran Infaq'
+                          }
+                        </h2>
+                        ${
+                          year
+                            ? `<p class="text-xs text-slate-500">
+                                Total dibayarkan tahun ${escapeHtml(year)}: <strong class="text-emerald-700">${formatRupiah(
+                                  stYearSummary.totalAmount
+                                )}</strong> (${stYearSummary.lunasCount}/12 bulan lunas).
+                               </p>`
+                            : `<p class="text-xs text-slate-500">Belum ada tahun infaq yang ditampilkan untuk murid.</p>`
+                        }
                       </div>
-                      <div class="flex items-center gap-2">
-                        <label for="student-year-select" class="text-xs font-bold text-slate-600">Pilih Tahun:</label>
-                        <select
-                          id="student-year-select"
-                          class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-zamrud-500"
-                        >
-                          ${years
-                            .map((yr) => `<option value="${yr}" ${yr === year ? 'selected' : ''}>${yr}</option>`)
-                            .join('')}
-                        </select>
-                      </div>
+                      ${
+                        hasVisibleYear
+                          ? `<div class="flex items-center gap-2">
+                              <label for="student-year-select" class="text-xs font-bold text-slate-600">Pilih Tahun:</label>
+                              <select
+                                id="student-year-select"
+                                class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                              >
+                                ${visibleYears
+                                  .map((yr) => `<option value="${yr}" ${yr === year ? 'selected' : ''}>${yr}</option>`)
+                                  .join('')}
+                              </select>
+                             </div>`
+                          : ''
+                      }
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                      ${MONTHS.map((m) => {
-                        const cell = normalizeInfaqCell(yearPayments[m]);
-                        return `
-                          <div class="p-4 rounded-2xl border border-slate-200/80 bg-krem-50/50 flex flex-col justify-between gap-2">
-                            <div class="flex items-center justify-between gap-2">
-                              <span class="font-bold text-slate-800 text-sm">${m} ${escapeHtml(year)}</span>
-                              <span class="px-2.5 py-1 rounded-full text-xs font-bold border ${getStatusBadgeClass(
-                                cell.status
-                              )}">
-                                ${escapeHtml(cell.status)}
-                              </span>
-                            </div>
-                            <p class="text-sm font-extrabold text-zamrud-900">
-                              ${formatRupiah(cell.amount)}
-                            </p>
-                            <p class="text-xs text-slate-600">
-                              <span class="font-semibold text-slate-700">Catatan:</span>
-                              ${
-                                cell.note
-                                  ? escapeHtml(cell.note)
-                                  : '<span class="italic text-slate-400">Tidak ada catatan</span>'
-                              }
-                            </p>
-                          </div>
-                        `;
-                      }).join('')}
-                    </div>
+                    ${
+                      !year
+                        ? `<div class="p-6 rounded-2xl bg-krem-50 border border-slate-200 text-center space-y-1">
+                            <p class="text-sm font-bold text-slate-700">Belum Ada Tahun Infaq Aktif</p>
+                            <p class="text-xs text-slate-500">Silakan hubungi admin apabila memerlukan informasi rincian infaq tahun tertentu.</p>
+                           </div>`
+                        : `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                            ${MONTHS.map((m) => {
+                              const cell = normalizeInfaqCell(yearPayments[m]);
+                              return `
+                                <div class="p-4 rounded-2xl border border-slate-200/80 bg-krem-50/50 flex flex-col justify-between gap-2">
+                                  <div class="flex items-center justify-between gap-2">
+                                    <span class="font-bold text-slate-800 text-sm">${m} ${escapeHtml(year)}</span>
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-bold border ${getStatusBadgeClass(
+                                      cell.status
+                                    )}">
+                                      ${escapeHtml(cell.status)}
+                                    </span>
+                                  </div>
+                                  <p class="text-sm font-extrabold text-zamrud-900">
+                                    ${formatRupiah(cell.amount)}
+                                  </p>
+                                  <p class="text-xs text-slate-600">
+                                    <span class="font-semibold text-slate-700">Catatan:</span>
+                                    ${
+                                      cell.note
+                                        ? escapeHtml(cell.note)
+                                        : '<span class="italic text-slate-400">Tidak ada catatan</span>'
+                                    }
+                                  </p>
+                                </div>
+                              `;
+                            }).join('')}
+                           </div>`
+                    }
                   </div>`
                 : `<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                     <div class="lg:col-span-6 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card">
@@ -3330,6 +3844,7 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       syncAllYearsWithStudents();
+      pruneInvalidSelectedScoreStudents();
       renderApp();
 
       if (IS_FIREBASE_READY) {
