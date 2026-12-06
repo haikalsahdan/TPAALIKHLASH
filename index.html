@@ -331,7 +331,7 @@
     };
 
     const ADMIN_GOOGLE_UID = "WUW6t54EO3Qrjn8lI1td2cdNwJa2";
-    const STORAGE_KEY = 'tpa_al_ikhlash_v3_db';
+    const STORAGE_KEY = 'tpa_al_ikhlash_v4_db';
     const DB_URL = firebaseConfig.databaseURL.replace(/\/$/, '') + '/portal.json';
     const IS_FIREBASE_READY = Boolean(firebaseConfig.apiKey && firebaseConfig.databaseURL);
 
@@ -372,12 +372,17 @@
     }
 
     function createSeedData() {
+      const groups = [
+        { id: 'grp-iqra', name: 'Iqra Dasar' },
+        { id: 'grp-quran', name: 'Al-Qur’an & Tahfidz' },
+      ];
+
       const students = [
-        { id: 'mrd-1', name: 'Fauzi', password: 'murid-fauzi-01', years: ['2025', '2026'] },
-        { id: 'mrd-2', name: 'Aisyah', password: 'murid-aisyah-02', years: ['2025', '2026'] },
-        { id: 'mrd-3', name: 'Farhan', password: 'murid-farhan-03', years: ['2026'] },
-        { id: 'mrd-4', name: 'Nadia', password: 'murid-nadia-04', years: ['2026'] },
-        { id: 'mrd-5', name: 'Budi', password: 'murid-budi-05', years: ['2025', '2026'] },
+        { id: 'mrd-1', name: 'Fauzi', password: 'murid-fauzi-01', years: ['2025', '2026'], groupId: 'grp-quran', scoreVisible: true },
+        { id: 'mrd-2', name: 'Aisyah', password: 'murid-aisyah-02', years: ['2025', '2026'], groupId: 'grp-quran', scoreVisible: true },
+        { id: 'mrd-3', name: 'Farhan', password: 'murid-farhan-03', years: ['2026'], groupId: 'grp-iqra', scoreVisible: false },
+        { id: 'mrd-4', name: 'Nadia', password: 'murid-nadia-04', years: ['2026'], groupId: 'grp-iqra', scoreVisible: true },
+        { id: 'mrd-5', name: 'Budi', password: 'murid-budi-05', years: ['2025', '2026'], groupId: 'grp-quran', scoreVisible: true },
       ];
 
       const y2026 = createEmptyYearMatrix(students);
@@ -403,6 +408,7 @@
       });
 
       return {
+        groups,
         students,
         infaqYears: {
           '2025': y2025,
@@ -436,6 +442,19 @@
     function normalizeDatabase(raw) {
       const seed = createSeedData();
       if (!raw || typeof raw !== 'object') return seed;
+
+      const rawGroups = Array.isArray(raw.groups) ? raw.groups : seed.groups;
+      const groupMap = new Map();
+      const groups = [];
+      rawGroups.forEach((g, idx) => {
+        if (!g || typeof g !== 'object') return;
+        const id = typeof g.id === 'string' && g.id.trim() ? g.id.trim() : `grp-${idx + 1}`;
+        const name = typeof g.name === 'string' && g.name.trim() ? g.name.trim() : `Kelompok ${idx + 1}`;
+        if (!groupMap.has(id)) {
+          groupMap.set(id, { id, name });
+          groups.push({ id, name });
+        }
+      });
 
       const rawYears = raw.infaqYears && typeof raw.infaqYears === 'object' ? raw.infaqYears : seed.infaqYears;
       const infaqYears = {};
@@ -471,11 +490,17 @@
               years = inferred.length > 0 ? inferred.sort() : [defaultYear];
             }
 
+            const rawGroupId = typeof s.groupId === 'string' ? s.groupId.trim() : '';
+            const groupId = rawGroupId && groupMap.has(rawGroupId) ? rawGroupId : '';
+            const scoreVisible = typeof s.scoreVisible === 'boolean' ? s.scoreVisible : true;
+
             return {
               id,
               name: typeof s.name === 'string' && s.name.trim() ? s.name.trim() : `Murid ${idx + 1}`,
               password: typeof s.password === 'string' && s.password.trim() ? s.password.trim() : `murid-${idx + 1}`,
               years,
+              groupId,
+              scoreVisible,
             };
           })
         : [];
@@ -534,6 +559,7 @@
         : [];
 
       return {
+        groups,
         students,
         infaqYears,
         scoreLogs,
@@ -545,6 +571,7 @@
     function buildCloudPayload() {
       return {
         ...db,
+        groups: Array.isArray(db.groups) ? db.groups : [],
         transactions: Array.isArray(db.transactions) && db.transactions.length > 0 ? db.transactions : [],
         scoreLogs: Array.isArray(db.scoreLogs) && db.scoreLogs.length > 0 ? db.scoreLogs : [],
       };
@@ -706,17 +733,21 @@
 
       adminTab: 'students',
       studentSearch: '',
+      adminGroupFilter: 'all',
+      newGroupNameInput: '',
       editingStudentId: null,
-      studentFormDraft: { name: '', password: '' },
+      studentFormDraft: { name: '', password: '', groupId: '', scoreVisible: true },
 
       selectedInfaqYear: Object.keys(db.infaqYears).sort().pop() || '2026',
       infaqSearch: '',
+      infaqGroupFilter: 'all',
       newYearInput: '',
       studentYearInputs: {},
 
       selectedScoreStudentId: db.students[0]?.id || '',
       selectedScoreStudentIds: [],
       scoreActionType: 'add',
+      rankingGroupFilter: 'all',
 
       financeFilter: 'all',
 
@@ -733,7 +764,7 @@
     }
 
     // =========================================================================
-    // UTILITAS BANTUAN
+    // UTILITAS BANTUAN & PENGELOMPOKAN ADMIN
     // =========================================================================
     function escapeHtml(str) {
       if (str === null || str === undefined) return '';
@@ -804,6 +835,23 @@
       inputEl.addEventListener('input', applyDotFormat);
       inputEl.addEventListener('blur', applyDotFormat);
       applyDotFormat();
+    }
+
+    function getGroupName(groupId) {
+      if (!groupId) return 'Tanpa Kelompok';
+      const found = (db.groups || []).find((g) => g.id === groupId);
+      return found ? found.name : 'Tanpa Kelompok';
+    }
+
+    function matchesAdminGroupFilter(student, filterVal) {
+      if (!filterVal || filterVal === 'all') return true;
+      if (filterVal === 'ungrouped') return !student.groupId;
+      return student.groupId === filterVal;
+    }
+
+    function isStudentScoreVisible(student) {
+      if (!student) return true;
+      return typeof student.scoreVisible === 'boolean' ? student.scoreVisible : true;
     }
 
     function nowFormatted() {
@@ -1106,13 +1154,14 @@
         summaryLabel: 'Ringkasan Data Aktif yang Akan Ditimpa:',
         summaryItems: [
           { label: 'Data Murid', value: `${db.students.length} murid` },
+          { label: 'Kelompok Admin', value: `${(db.groups || []).length} kelompok` },
           { label: 'Tahun Infaq', value: `${yearCount} tahun` },
           { label: 'Riwayat Skor', value: `${db.scoreLogs.length} catatan` },
           { label: 'Transaksi Kas', value: `${db.transactions.length} item` },
           { label: 'Total Keseluruhan', value: formatRupiah(fin.totalOverall) },
         ],
         ackText:
-          'Saya memahami bahwa mereset data awal akan menghapus/menimpa seluruh perubahan data murid, infaq, skor peringkat, pengumuman, dan transaksi kas saat ini.',
+          'Saya memahami bahwa mereset data awal akan menghapus/menimpa seluruh perubahan data murid, kelompok, infaq, skor peringkat, pengumuman, dan transaksi kas saat ini.',
         keyword: 'RESET',
         okText: 'Reset Data Sekarang',
         onExecute: () => {
@@ -1122,8 +1171,11 @@
           ui.selectedScoreStudentId = db.students[0]?.id || '';
           ui.selectedScoreStudentIds = [];
           ui.studentYearInputs = {};
+          ui.adminGroupFilter = 'all';
+          ui.infaqGroupFilter = 'all';
+          ui.rankingGroupFilter = 'all';
           ui.editingStudentId = null;
-          ui.studentFormDraft = { name: '', password: '' };
+          ui.studentFormDraft = { name: '', password: '', groupId: '', scoreVisible: true };
           pushDatabaseToCloud('Seluruh data berhasil direset ke data awal.');
         },
       });
@@ -1722,7 +1774,7 @@
       const dupes = getDuplicatePasswordMap();
 
       const navItems = [
-        { id: 'students', label: 'Data Murid' },
+        { id: 'students', label: 'Data Murid & Kelompok' },
         { id: 'infaq', label: 'Pembayaran Infaq' },
         { id: 'ranking', label: 'Peringkat Skor' },
         { id: 'announcements', label: 'Pengumuman' },
@@ -1754,7 +1806,7 @@
                     </span>
                   </div>
                   <p class="text-xs text-zamrud-100 hidden sm:block">
-                    Manajemen Murid, Infaq, Peringkat, Pengumuman &amp; Keuangan
+                    Manajemen Murid, Kelompok, Infaq, Peringkat, Pengumuman &amp; Keuangan
                   </p>
                 </div>
               </div>
@@ -1824,7 +1876,7 @@
               <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-card">
                 <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Murid</p>
                 <p class="text-2xl sm:text-3xl font-extrabold text-zamrud-900 mt-1">${totalStudents}</p>
-                <p class="text-xs text-zamrud-700 font-medium mt-1">Terdaftar aktif</p>
+                <p class="text-xs text-zamrud-700 font-medium mt-1">${(db.groups || []).length} kelompok internal</p>
               </div>
 
               <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-card">
@@ -1878,116 +1930,255 @@
     }
 
     // -----------------------------------------------------------------------
-    // TAB 1: DATA MURID
+    // TAB 1: DATA MURID, PENGELOMPOKAN KHUSUS ADMIN & VISIBILITAS SKOR MURID
     // -----------------------------------------------------------------------
     function renderAdminStudentsTab() {
       const isEditing = Boolean(ui.editingStudentId);
       const dupes = getDuplicatePasswordMap();
       const query = (ui.studentSearch || '').trim().toLowerCase();
+      const groups = db.groups || [];
+      const activeScoreVisibleCount = db.students.filter((s) => isStudentScoreVisible(s)).length;
 
       const filteredStudents = db.students.filter((st) => {
+        if (!matchesAdminGroupFilter(st, ui.adminGroupFilter)) return false;
         if (!query) return true;
-        return st.name.toLowerCase().includes(query) || st.password.toLowerCase().includes(query);
+        const grpName = getGroupName(st.groupId).toLowerCase();
+        return (
+          st.name.toLowerCase().includes(query) ||
+          st.password.toLowerCase().includes(query) ||
+          grpName.includes(query)
+        );
       });
 
       return `
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div class="lg:col-span-4 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card h-fit">
-            <div class="flex items-center justify-between mb-4">
-              <h2 class="text-lg font-bold text-slate-800">
-                ${isEditing ? 'Edit Data Murid' : 'Tambah Murid Baru'}
-              </h2>
-              ${
-                isEditing
-                  ? `<button
-                      id="cancel-edit-student-btn"
-                      type="button"
-                      class="text-xs font-semibold text-slate-500 hover:text-slate-800 underline cursor-pointer"
-                    >
-                      Batal Edit
-                    </button>`
-                  : ''
-              }
+          <div class="lg:col-span-4 space-y-5">
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card">
+              <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-bold text-slate-800">
+                  ${isEditing ? 'Edit Data Murid' : 'Tambah Murid Baru'}
+                </h2>
+                ${
+                  isEditing
+                    ? `<button
+                        id="cancel-edit-student-btn"
+                        type="button"
+                        class="text-xs font-semibold text-slate-500 hover:text-slate-800 underline cursor-pointer"
+                      >
+                        Batal Edit
+                      </button>`
+                    : ''
+                }
+              </div>
+
+              <form id="student-form" class="space-y-4">
+                <div>
+                  <label for="student-name-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                    Nama Murid
+                  </label>
+                  <input
+                    id="student-name-input"
+                    type="text"
+                    value="${escapeHtml(ui.studentFormDraft.name)}"
+                    placeholder="Contoh: Budi"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                  />
+                </div>
+
+                <div>
+                  <label for="student-pass-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                    Kata Sandi Login Murid
+                  </label>
+                  <input
+                    id="student-pass-input"
+                    type="text"
+                    value="${escapeHtml(ui.studentFormDraft.password)}"
+                    placeholder="Contoh: murid-budi-05"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                  />
+                  <p class="text-[11px] text-slate-500 mt-1">
+                    Sistem akan memberi peringatan jika kata sandi sama dengan murid lain.
+                  </p>
+                </div>
+
+                <div>
+                  <label for="student-group-select" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                    Kelompok Internal Admin
+                  </label>
+                  <select
+                    id="student-group-select"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                  >
+                    <option value="" ${!ui.studentFormDraft.groupId ? 'selected' : ''}>Tanpa Kelompok</option>
+                    ${groups
+                      .map(
+                        (g) =>
+                          `<option value="${escapeHtml(g.id)}" ${
+                            ui.studentFormDraft.groupId === g.id ? 'selected' : ''
+                          }>${escapeHtml(g.name)}</option>`
+                      )
+                      .join('')}
+                  </select>
+                  <p class="text-[11px] text-slate-500 mt-1">
+                    Hanya terlihat oleh admin, tidak ditampilkan di portal murid.
+                  </p>
+                </div>
+
+                <label class="flex items-start gap-2.5 p-3 rounded-xl bg-krem-50 border border-slate-200 cursor-pointer select-none">
+                  <input
+                    id="student-score-visible-checkbox"
+                    type="checkbox"
+                    ${ui.studentFormDraft.scoreVisible !== false ? 'checked' : ''}
+                    class="mt-0.5 w-4 h-4 rounded border-slate-300 text-zamrud-700 focus:ring-zamrud-500 cursor-pointer"
+                  />
+                  <span class="text-xs text-slate-700 leading-snug">
+                    <strong class="font-bold text-slate-800">Tampilkan Skor &amp; Peringkat di Portal Murid</strong>
+                    <span class="block text-[11px] text-slate-500 mt-0.5">
+                      Jika dimatikan, skor dan peringkat murid ini disembunyikan di halaman muridnya.
+                    </span>
+                  </span>
+                </label>
+
+                <button
+                  type="submit"
+                  class="w-full py-2.5 px-4 rounded-xl bg-zamrud-700 hover:bg-zamrud-800 text-white font-bold text-sm shadow-xs transition cursor-pointer"
+                >
+                  ${isEditing ? 'Simpan Perubahan Murid' : 'Tambah Murid'}
+                </button>
+              </form>
             </div>
 
-            <form id="student-form" class="space-y-4">
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card space-y-3.5">
               <div>
-                <label for="student-name-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                  Nama Murid
-                </label>
-                <input
-                  id="student-name-input"
-                  type="text"
-                  value="${escapeHtml(ui.studentFormDraft.name)}"
-                  placeholder="Contoh: Budi"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-zamrud-500"
-                />
-              </div>
-
-              <div>
-                <label for="student-pass-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                  Kata Sandi Login Murid
-                </label>
-                <input
-                  id="student-pass-input"
-                  type="text"
-                  value="${escapeHtml(ui.studentFormDraft.password)}"
-                  placeholder="Contoh: murid-budi-05"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-zamrud-500"
-                />
-                <p class="text-[11px] text-slate-500 mt-1">
-                  Sistem akan memberi peringatan jika kata sandi sama dengan murid lain.
+                <h3 class="text-base font-bold text-slate-800">Kelompok Internal (Khusus Admin)</h3>
+                <p class="text-xs text-slate-500">
+                  Buat atau hapus kelompok untuk memfilter murid, infaq, dan peringkat di panel admin.
                 </p>
               </div>
 
-              <button
-                type="submit"
-                class="w-full py-2.5 px-4 rounded-xl bg-zamrud-700 hover:bg-zamrud-800 text-white font-bold text-sm shadow-xs transition cursor-pointer"
-              >
-                ${isEditing ? 'Simpan Perubahan Murid' : 'Tambah Murid'}
-              </button>
-            </form>
+              <div class="flex items-center gap-2">
+                <input
+                  id="new-group-name-input"
+                  type="text"
+                  value="${escapeHtml(ui.newGroupNameInput)}"
+                  placeholder="Nama kelompok (mis: Iqra B)"
+                  class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                />
+                <button
+                  id="add-group-btn"
+                  type="button"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold bg-zamrud-700 hover:bg-zamrud-800 text-white transition cursor-pointer shrink-0"
+                >
+                  + Kelompok
+                </button>
+              </div>
+
+              <div class="space-y-1.5 max-h-44 overflow-y-auto custom-scrollbar pr-1">
+                ${
+                  groups.length === 0
+                    ? `<p class="text-xs text-slate-400 italic py-2 text-center">Belum ada kelompok dibuat.</p>`
+                    : groups
+                        .map((g) => {
+                          const memberCount = db.students.filter((s) => s.groupId === g.id).length;
+                          return `
+                          <div class="px-3 py-2 rounded-xl bg-krem-50 border border-slate-200/80 flex items-center justify-between gap-2 text-xs">
+                            <div class="min-w-0">
+                              <span class="font-bold text-slate-800 truncate block">${escapeHtml(g.name)}</span>
+                              <span class="text-[11px] text-slate-500">${memberCount} murid</span>
+                            </div>
+                            <button
+                              type="button"
+                              data-delete-group="${escapeHtml(g.id)}"
+                              class="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer shrink-0"
+                            >
+                              Hapus
+                            </button>
+                          </div>
+                        `;
+                        })
+                        .join('')
+                }
+              </div>
+            </div>
           </div>
 
-          <div class="lg:col-span-8 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div class="lg:col-span-8 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 class="text-lg font-bold text-slate-800">Daftar Murid &amp; Kata Sandi</h2>
+                <h2 class="text-lg font-bold text-slate-800">Daftar Murid, Kelompok &amp; Visibilitas Skor</h2>
                 <p class="text-xs text-slate-500">
-                  Kelola murid atau masuk langsung ke portal murid manapun.
+                  Skor aktif di portal murid: <strong class="text-zamrud-800">${activeScoreVisibleCount}</strong> dari ${
+                    db.students.length
+                  } murid.
                 </p>
               </div>
-              <input
-                id="student-search-input"
-                type="text"
-                value="${escapeHtml(ui.studentSearch)}"
-                placeholder="Cari nama atau kata sandi..."
-                class="w-full sm:w-60 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-zamrud-500"
-              />
+              <div class="flex flex-col sm:flex-row gap-2">
+                <select
+                  id="admin-group-filter-select"
+                  class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                >
+                  <option value="all" ${ui.adminGroupFilter === 'all' ? 'selected' : ''}>Semua Kelompok</option>
+                  <option value="ungrouped" ${ui.adminGroupFilter === 'ungrouped' ? 'selected' : ''}>Tanpa Kelompok</option>
+                  ${groups
+                    .map(
+                      (g) =>
+                        `<option value="${escapeHtml(g.id)}" ${
+                          ui.adminGroupFilter === g.id ? 'selected' : ''
+                        }>${escapeHtml(g.name)}</option>`
+                    )
+                    .join('')}
+                </select>
+                <input
+                  id="student-search-input"
+                  type="text"
+                  value="${escapeHtml(ui.studentSearch)}"
+                  placeholder="Cari nama atau sandi..."
+                  class="w-full sm:w-52 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                />
+              </div>
             </div>
 
             <div class="overflow-x-auto custom-scrollbar">
-              <table class="w-full text-left border-collapse min-w-[560px]">
+              <table class="w-full text-left border-collapse min-w-[760px]">
                 <thead>
                   <tr class="border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500 bg-krem-100">
                     <th class="py-3 px-3 rounded-tl-xl">No</th>
                     <th class="py-3 px-3">Nama Murid</th>
+                    <th class="py-3 px-3">Kelompok (Admin)</th>
                     <th class="py-3 px-3">Kata Sandi</th>
+                    <th class="py-3 px-3">Skor di Murid</th>
                     <th class="py-3 px-3 text-right rounded-tr-xl">Aksi</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-sm">
                   ${
                     filteredStudents.length === 0
-                      ? `<tr><td colspan="4" class="py-8 text-center text-slate-500">Belum ada data murid / tidak ada yang cocok.</td></tr>`
+                      ? `<tr><td colspan="6" class="py-8 text-center text-slate-500">Belum ada data murid / tidak ada yang cocok.</td></tr>`
                       : filteredStudents
                           .map((st, idx) => {
                             const passKey = (st.password || '').trim().toLowerCase();
                             const isDup = dupes.has(passKey);
+                            const visibleScore = isStudentScoreVisible(st);
                             return `
                             <tr class="hover:bg-krem-50/80 transition">
                               <td class="py-3 px-3 text-slate-500 font-medium">${idx + 1}</td>
                               <td class="py-3 px-3 font-bold text-slate-800">${escapeHtml(st.name)}</td>
+                              <td class="py-3 px-3">
+                                <select
+                                  data-row-group-select="${st.id}"
+                                  class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-krem-50 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-zamrud-500 cursor-pointer"
+                                >
+                                  <option value="" ${!st.groupId ? 'selected' : ''}>Tanpa Kelompok</option>
+                                  ${groups
+                                    .map(
+                                      (g) =>
+                                        `<option value="${escapeHtml(g.id)}" ${
+                                          st.groupId === g.id ? 'selected' : ''
+                                        }>${escapeHtml(g.name)}</option>`
+                                    )
+                                    .join('')}
+                                </select>
+                              </td>
                               <td class="py-3 px-3">
                                 <div class="inline-flex items-center gap-1.5 flex-wrap">
                                   <code class="px-2.5 py-1 rounded-lg bg-krem-100 text-slate-800 text-xs font-mono border ${
@@ -2001,6 +2192,19 @@
                                       : ''
                                   }
                                 </div>
+                              </td>
+                              <td class="py-3 px-3">
+                                <button
+                                  type="button"
+                                  data-toggle-score-visible="${st.id}"
+                                  class="px-2.5 py-1 rounded-full text-xs font-bold border transition cursor-pointer ${
+                                    visibleScore
+                                      ? 'bg-emerald-100 text-emerald-800 border-emerald-200 hover:bg-emerald-200/70'
+                                      : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200/70'
+                                  }"
+                                >
+                                  ${visibleScore ? 'Aktif' : 'Disembunyikan'}
+                                </button>
                               </td>
                               <td class="py-3 px-3 text-right">
                                 <div class="inline-flex items-center justify-end gap-1.5 flex-wrap">
@@ -2040,10 +2244,20 @@
       `;
     }
 
+    function rerenderStudentsTab() {
+      const container = document.getElementById('admin-tab-content');
+      if (!container) return;
+      container.innerHTML = renderAdminStudentsTab();
+      attachAdminStudentsEvents();
+    }
+
     function attachAdminStudentsEvents() {
       const form = document.getElementById('student-form');
       const nameInp = document.getElementById('student-name-input');
       const passInp = document.getElementById('student-pass-input');
+      const grpSel = document.getElementById('student-group-select');
+      const scoreVisCb = document.getElementById('student-score-visible-checkbox');
+      const newGrpInp = document.getElementById('new-group-name-input');
 
       nameInp?.addEventListener('input', (e) => {
         ui.studentFormDraft.name = e.target.value;
@@ -2051,23 +2265,135 @@
       passInp?.addEventListener('input', (e) => {
         ui.studentFormDraft.password = e.target.value;
       });
+      grpSel?.addEventListener('change', (e) => {
+        ui.studentFormDraft.groupId = e.target.value;
+      });
+      scoreVisCb?.addEventListener('change', (e) => {
+        ui.studentFormDraft.scoreVisible = Boolean(e.target.checked);
+      });
+      newGrpInp?.addEventListener('input', (e) => {
+        ui.newGroupNameInput = e.target.value;
+      });
 
       document.getElementById('cancel-edit-student-btn')?.addEventListener('click', () => {
         ui.editingStudentId = null;
-        ui.studentFormDraft = { name: '', password: '' };
+        ui.studentFormDraft = { name: '', password: '', groupId: '', scoreVisible: true };
         renderApp();
+      });
+
+      document.getElementById('admin-group-filter-select')?.addEventListener('change', (e) => {
+        ui.adminGroupFilter = e.target.value;
+        rerenderStudentsTab();
       });
 
       document.getElementById('student-search-input')?.addEventListener('input', (e) => {
         ui.studentSearch = e.target.value;
-        document.getElementById('admin-tab-content').innerHTML = renderAdminStudentsTab();
-        attachAdminStudentsEvents();
+        rerenderStudentsTab();
+      });
+
+      document.getElementById('add-group-btn')?.addEventListener('click', () => {
+        const grpName = (ui.newGroupNameInput || '').trim();
+        if (!grpName) {
+          showToast('Nama kelompok wajib diisi.', 'warning');
+          return;
+        }
+        const exists = (db.groups || []).some((g) => g.name.toLowerCase() === grpName.toLowerCase());
+        if (exists) {
+          showToast('Kelompok dengan nama tersebut sudah ada.', 'warning');
+          return;
+        }
+
+        openConfirmModal({
+          title: 'Tambah Kelompok Internal Admin',
+          message: `Tambahkan kelompok "${grpName}"? Kelompok ini hanya terlihat oleh admin.`,
+          okText: 'Ya, Tambah Kelompok',
+          onConfirm: () => {
+            const newId = 'grp-' + Date.now();
+            if (!Array.isArray(db.groups)) db.groups = [];
+            db.groups.push({ id: newId, name: grpName });
+            ui.newGroupNameInput = '';
+            ui.studentFormDraft.groupId = newId;
+            pushDatabaseToCloud(`Kelompok "${grpName}" ditambahkan.`);
+          },
+        });
+      });
+
+      document.querySelectorAll('[data-delete-group]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const grpId = btn.getAttribute('data-delete-group');
+          const grp = (db.groups || []).find((g) => g.id === grpId);
+          if (!grp) return;
+          const countMembers = db.students.filter((s) => s.groupId === grpId).length;
+
+          openConfirmModal({
+            title: `Hapus Kelompok "${grp.name}"?`,
+            message: `Hapus kelompok "${grp.name}"? ${countMembers} murid pada kelompok ini akan otomatis menjadi "Tanpa Kelompok".`,
+            okText: 'Ya, Hapus Kelompok',
+            onConfirm: () => {
+              db.groups = (db.groups || []).filter((g) => g.id !== grpId);
+              db.students.forEach((st) => {
+                if (st.groupId === grpId) st.groupId = '';
+              });
+              if (ui.studentFormDraft.groupId === grpId) ui.studentFormDraft.groupId = '';
+              if (ui.adminGroupFilter === grpId) ui.adminGroupFilter = 'all';
+              if (ui.infaqGroupFilter === grpId) ui.infaqGroupFilter = 'all';
+              if (ui.rankingGroupFilter === grpId) ui.rankingGroupFilter = 'all';
+              pushDatabaseToCloud(`Kelompok "${grp.name}" dihapus.`);
+            },
+          });
+        });
+      });
+
+      document.querySelectorAll('[data-row-group-select]').forEach((sel) => {
+        sel.addEventListener('change', () => {
+          const stId = sel.getAttribute('data-row-group-select');
+          const st = db.students.find((s) => s.id === stId);
+          if (!st) return;
+          const nextGroupId = sel.value || '';
+          if ((st.groupId || '') === nextGroupId) return;
+
+          openConfirmModal({
+            title: `Ubah Kelompok ${st.name}`,
+            message: `Pindahkan ${st.name} ke kelompok "${getGroupName(nextGroupId)}"?`,
+            okText: 'Ya, Pindahkan',
+            onConfirm: () => {
+              st.groupId = nextGroupId;
+              pushDatabaseToCloud(`Kelompok ${st.name} diperbarui.`);
+            },
+          });
+        });
+      });
+
+      document.querySelectorAll('[data-toggle-score-visible]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const stId = btn.getAttribute('data-toggle-score-visible');
+          const st = db.students.find((s) => s.id === stId);
+          if (!st) return;
+          const currentVis = isStudentScoreVisible(st);
+          const nextVis = !currentVis;
+
+          openConfirmModal({
+            title: `${nextVis ? 'Aktifkan' : 'Sembunyikan'} Skor & Peringkat ${st.name}`,
+            message: `Tampilan skor & peringkat di portal murid ${st.name} akan ${
+              nextVis ? 'DIAKTIFKAN (terlihat oleh murid)' : 'DISEMBUNYIKAN (tidak terlihat oleh murid)'
+            }. Lanjutkan?`,
+            okText: nextVis ? 'Ya, Aktifkan' : 'Ya, Sembunyikan',
+            onConfirm: () => {
+              st.scoreVisible = nextVis;
+              pushDatabaseToCloud(
+                `Tampilan skor ${st.name} ${nextVis ? 'diaktifkan' : 'disembunyikan'}.`
+              );
+            },
+          });
+        });
       });
 
       form?.addEventListener('submit', (e) => {
         e.preventDefault();
         const name = (nameInp?.value || '').trim();
         const password = (passInp?.value || '').trim();
+        const groupId = grpSel ? grpSel.value || '' : ui.studentFormDraft.groupId || '';
+        const scoreVisible = scoreVisCb ? Boolean(scoreVisCb.checked) : ui.studentFormDraft.scoreVisible !== false;
 
         if (!name) {
           showToast('Nama murid wajib diisi.', 'warning');
@@ -2089,20 +2415,26 @@
 
           openConfirmModal({
             title: `Peringatan Edit Data "${target.name}"`,
-            message: `Simpan perubahan data murid menjadi Nama: "${name}" dan Kata Sandi: "${password}"?`,
+            message: `Simpan perubahan murid "${name}" (Kelompok: ${getGroupName(groupId)}, Skor di murid: ${
+              scoreVisible ? 'Aktif' : 'Disembunyikan'
+            })?`,
             okText: 'Ya, Simpan Perubahan',
             onConfirm: () => {
               target.name = name;
               target.password = password;
+              target.groupId = groupId;
+              target.scoreVisible = scoreVisible;
               ui.editingStudentId = null;
-              ui.studentFormDraft = { name: '', password: '' };
+              ui.studentFormDraft = { name: '', password: '', groupId: '', scoreVisible: true };
               pushDatabaseToCloud('Data murid berhasil diperbarui.');
             },
           });
         } else {
           openConfirmModal({
             title: 'Peringatan Tambah Murid Baru',
-            message: `Tambahkan murid baru "${name}" dengan kata sandi "${password}"?`,
+            message: `Tambahkan murid baru "${name}" (Kelompok: ${getGroupName(groupId)}, Skor di murid: ${
+              scoreVisible ? 'Aktif' : 'Disembunyikan'
+            })?`,
             okText: 'Ya, Tambah Murid',
             onConfirm: () => {
               const newId = 'mrd-' + Date.now();
@@ -2112,12 +2444,14 @@
                 name,
                 password,
                 years: [defaultYear],
+                groupId,
+                scoreVisible,
               });
               ensureStudentYearEntry(newId, defaultYear);
               if (!ui.selectedScoreStudentId) {
                 ui.selectedScoreStudentId = newId;
               }
-              ui.studentFormDraft = { name: '', password: '' };
+              ui.studentFormDraft = { name: '', password: '', groupId: '', scoreVisible: true };
               pushDatabaseToCloud(`Murid "${name}" berhasil ditambahkan.`);
             },
           });
@@ -2133,6 +2467,8 @@
           ui.studentFormDraft = {
             name: st.name,
             password: st.password,
+            groupId: st.groupId || '',
+            scoreVisible: isStudentScoreVisible(st),
           };
           renderApp();
         });
@@ -2159,7 +2495,7 @@
               });
               if (ui.editingStudentId === id) {
                 ui.editingStudentId = null;
-                ui.studentFormDraft = { name: '', password: '' };
+                ui.studentFormDraft = { name: '', password: '', groupId: '', scoreVisible: true };
               }
               if (ui.selectedScoreStudentId === id) {
                 ui.selectedScoreStudentId = db.students[0]?.id || '';
@@ -2201,7 +2537,12 @@
 
       const yearStats = getYearInfaqStats(activeYear);
       const query = (ui.infaqSearch || '').trim().toLowerCase();
-      const filteredStudents = db.students.filter((st) => !query || st.name.toLowerCase().includes(query));
+      const groups = db.groups || [];
+      const filteredStudents = db.students.filter((st) => {
+        if (!matchesAdminGroupFilter(st, ui.infaqGroupFilter)) return false;
+        if (!query) return true;
+        return st.name.toLowerCase().includes(query);
+      });
 
       return `
         <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card space-y-5">
@@ -2209,7 +2550,7 @@
             <div>
               <h2 class="text-lg font-bold text-slate-800">Kelola Pembayaran Infaq Bulanan (Januari–Desember)</h2>
               <p class="text-xs text-slate-500 mt-0.5">
-                Pilih tahun aktif, atur tahun pada tiap baris murid, serta kelola status, nominal, dan catatan bulanan.
+                Pilih tahun aktif, filter kelompok internal, atur tahun pada tiap baris murid, serta kelola status, nominal, dan catatan bulanan.
               </p>
             </div>
 
@@ -2289,13 +2630,30 @@
               <span class="px-2.5 py-0.5 rounded-full border font-bold ${getStatusBadgeClass('Belum Mengaji')}">Belum Mengaji</span>
             </div>
 
-            <input
-              id="infaq-search-input"
-              type="text"
-              value="${escapeHtml(ui.infaqSearch)}"
-              placeholder="Cari nama murid..."
-              class="w-full sm:w-60 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-zamrud-500"
-            />
+            <div class="flex flex-col sm:flex-row gap-2">
+              <select
+                id="infaq-group-filter-select"
+                class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+              >
+                <option value="all" ${ui.infaqGroupFilter === 'all' ? 'selected' : ''}>Semua Kelompok</option>
+                <option value="ungrouped" ${ui.infaqGroupFilter === 'ungrouped' ? 'selected' : ''}>Tanpa Kelompok</option>
+                ${groups
+                  .map(
+                    (g) =>
+                      `<option value="${escapeHtml(g.id)}" ${
+                        ui.infaqGroupFilter === g.id ? 'selected' : ''
+                      }>${escapeHtml(g.name)}</option>`
+                  )
+                  .join('')}
+              </select>
+              <input
+                id="infaq-search-input"
+                type="text"
+                value="${escapeHtml(ui.infaqSearch)}"
+                placeholder="Cari nama murid..."
+                class="w-full sm:w-52 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+              />
+            </div>
           </div>
 
           <div class="overflow-x-auto custom-scrollbar border border-slate-200 rounded-2xl">
@@ -2326,11 +2684,19 @@
                             ? getStudentYearInfaqSummary(activeYear, st.id)
                             : { totalAmount: 0, lunasCount: 0, sebagianCount: 0 };
                           const draftYearVal = ui.studentYearInputs[st.id] || '';
+                          const grpLabel = st.groupId ? getGroupName(st.groupId) : '';
 
                           return `
                           <tr class="hover:bg-krem-50/60">
                             <td class="py-2.5 px-3 bg-white sticky left-0 z-10 border-r border-slate-200 align-top space-y-1.5">
                               <div class="font-bold text-slate-800 text-sm leading-tight">${escapeHtml(st.name)}</div>
+                              ${
+                                grpLabel
+                                  ? `<div class="text-[10px] font-bold text-zamrud-800 bg-zamrud-50 border border-zamrud-200/80 rounded px-1.5 py-0.5 w-fit">${escapeHtml(
+                                      grpLabel
+                                    )}</div>`
+                                  : ''
+                              }
 
                               <div class="flex flex-wrap items-center gap-1">
                                 ${stYears
@@ -2569,10 +2935,19 @@
         });
       });
 
-      document.getElementById('infaq-search-input')?.addEventListener('input', (e) => {
-        ui.infaqSearch = e.target.value;
+      const rerenderInfaqTab = () => {
         document.getElementById('admin-tab-content').innerHTML = renderAdminInfaqTab();
         attachAdminInfaqEvents();
+      };
+
+      document.getElementById('infaq-group-filter-select')?.addEventListener('change', (e) => {
+        ui.infaqGroupFilter = e.target.value;
+        rerenderInfaqTab();
+      });
+
+      document.getElementById('infaq-search-input')?.addEventListener('input', (e) => {
+        ui.infaqSearch = e.target.value;
+        rerenderInfaqTab();
       });
 
       document.querySelectorAll('.infaq-status-select').forEach((sel) => {
@@ -2665,11 +3040,14 @@
     }
 
     // -----------------------------------------------------------------------
-    // TAB 3: PERINGKAT MURID (SATUAN, MASSAL MULTI-MURID, HAPUS SATUAN & MASSAL)
+    // TAB 3: PERINGKAT MURID + KONTROL TAMPILAN SKOR DI HALAMAN MURID + KELOMPOK
     // -----------------------------------------------------------------------
     function renderAdminRankingTab() {
       pruneInvalidSelectedScoreStudents();
-      const ranked = getRankedStudents();
+      const allRanked = getRankedStudents();
+      const groups = db.groups || [];
+      const ranked = allRanked.filter((st) => matchesAdminGroupFilter(st, ui.rankingGroupFilter));
+
       if (!ui.selectedScoreStudentId && db.students.length > 0) {
         ui.selectedScoreStudentId = db.students[0].id;
       }
@@ -2686,9 +3064,9 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div class="lg:col-span-5 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card space-y-5 h-fit">
             <div>
-              <h2 class="text-lg font-bold text-slate-800">Atur Skor Peringkat Murid</h2>
+              <h2 class="text-lg font-bold text-slate-800">Atur Skor &amp; Visibilitas Murid</h2>
               <p class="text-xs text-slate-500">
-                Centang satu atau beberapa murid untuk ubah poin massal, atau pilih 1 murid di dropdown jika tidak ada yang dicentang.
+                Ubah skor satuan/massal serta atur murid mana saja yang tampilan skor/peringkatnya aktif di portal murid.
               </p>
             </div>
 
@@ -2906,29 +3284,46 @@
             </div>
           </div>
 
-          <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 class="text-lg font-bold text-slate-800 mb-0.5">Papan Peringkat Murid</h2>
-                <p class="text-xs text-slate-500">Urutan peringkat otomatis diperbarui berdasarkan total skor terbaru.</p>
+                <h2 class="text-lg font-bold text-slate-800 mb-0.5">Papan Peringkat &amp; Visibilitas di Portal Murid</h2>
+                <p class="text-xs text-slate-500">Klik tombol status skor untuk mengaktifkan/menyembunyikan skor di halaman murid.</p>
               </div>
-              ${
-                totalAllLogsCount > 0
-                  ? `<button
-                      id="clear-all-students-scores-btn"
-                      type="button"
-                      class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer shrink-0 w-fit"
-                    >
-                      Hapus Seluruh Poin Semua Murid
-                    </button>`
-                  : ''
-              }
+              <div class="flex flex-wrap items-center gap-2">
+                <select
+                  id="ranking-group-filter-select"
+                  class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                >
+                  <option value="all" ${ui.rankingGroupFilter === 'all' ? 'selected' : ''}>Semua Kelompok</option>
+                  <option value="ungrouped" ${ui.rankingGroupFilter === 'ungrouped' ? 'selected' : ''}>Tanpa Kelompok</option>
+                  ${groups
+                    .map(
+                      (g) =>
+                        `<option value="${escapeHtml(g.id)}" ${
+                          ui.rankingGroupFilter === g.id ? 'selected' : ''
+                        }>${escapeHtml(g.name)}</option>`
+                    )
+                    .join('')}
+                </select>
+                ${
+                  totalAllLogsCount > 0
+                    ? `<button
+                        id="clear-all-students-scores-btn"
+                        type="button"
+                        class="px-3 py-2 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer shrink-0"
+                      >
+                        Hapus Seluruh Poin
+                      </button>`
+                    : ''
+                }
+              </div>
             </div>
 
             <div class="space-y-2.5">
               ${
                 ranked.length === 0
-                  ? `<p class="text-sm text-slate-500 text-center py-8">Belum ada data murid.</p>`
+                  ? `<p class="text-sm text-slate-500 text-center py-8">Belum ada data murid pada filter ini.</p>`
                   : ranked
                       .map((item) => {
                         const medalStyle =
@@ -2943,24 +3338,47 @@
                         const isCheckedMulti = selectedIds.includes(item.id);
                         const isHighlighted =
                           isBulkMode ? isCheckedMulti : item.id === ui.selectedScoreStudentId;
+                        const visibleScore = isStudentScoreVisible(item);
+                        const grpLabel = item.groupId ? getGroupName(item.groupId) : '';
 
                         return `
                         <div class="p-3.5 sm:p-4 rounded-2xl border ${
                           isHighlighted
                             ? 'border-zamrud-400 bg-zamrud-50/40'
                             : 'border-slate-200/80 bg-white'
-                        } flex items-center justify-between gap-3 transition">
+                        } flex flex-wrap items-center justify-between gap-3 transition">
                           <div class="flex items-center gap-3.5 min-w-0">
                             <div class="w-10 h-10 rounded-xl border font-extrabold text-sm flex items-center justify-center shrink-0 ${medalStyle}">
                               #${item.rank}
                             </div>
                             <div class="min-w-0">
-                              <p class="font-bold text-slate-800 text-sm sm:text-base truncate">${escapeHtml(item.name)}</p>
+                              <div class="flex items-center gap-2 flex-wrap">
+                                <p class="font-bold text-slate-800 text-sm sm:text-base truncate">${escapeHtml(item.name)}</p>
+                                ${
+                                  grpLabel
+                                    ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-zamrud-50 text-zamrud-800 border border-zamrud-200/80">${escapeHtml(
+                                        grpLabel
+                                      )}</span>`
+                                    : ''
+                                }
+                              </div>
                               <p class="text-xs text-slate-500">${item.logCount} kali catatan skor</p>
                             </div>
                           </div>
 
-                          <div class="text-right shrink-0">
+                          <div class="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              data-toggle-score-visible="${item.id}"
+                              title="Ubah tampilan skor/peringkat di portal murid"
+                              class="px-2.5 py-1 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                                visibleScore
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                                  : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200'
+                              }"
+                            >
+                              ${visibleScore ? 'Skor Murid: Aktif' : 'Skor Murid: Off'}
+                            </button>
                             <span class="inline-block px-3 py-1 rounded-xl bg-zamrud-900 text-white font-extrabold text-sm">
                               ${item.totalScore} Poin
                             </span>
@@ -2985,6 +3403,35 @@
 
     function attachAdminRankingEvents() {
       bindWholeNumberInput(document.getElementById('score-points-input'));
+
+      document.getElementById('ranking-group-filter-select')?.addEventListener('change', (e) => {
+        ui.rankingGroupFilter = e.target.value;
+        rerenderRankingTab();
+      });
+
+      document.querySelectorAll('[data-toggle-score-visible]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const stId = btn.getAttribute('data-toggle-score-visible');
+          const st = db.students.find((s) => s.id === stId);
+          if (!st) return;
+          const currentVis = isStudentScoreVisible(st);
+          const nextVis = !currentVis;
+
+          openConfirmModal({
+            title: `${nextVis ? 'Aktifkan' : 'Sembunyikan'} Skor & Peringkat ${st.name}`,
+            message: `Tampilan skor & peringkat di portal murid ${st.name} akan ${
+              nextVis ? 'DIAKTIFKAN (terlihat oleh murid)' : 'DISEMBUNYIKAN (tidak terlihat oleh murid)'
+            }. Lanjutkan?`,
+            okText: nextVis ? 'Ya, Aktifkan' : 'Ya, Sembunyikan',
+            onConfirm: () => {
+              st.scoreVisible = nextVis;
+              pushDatabaseToCloud(
+                `Tampilan skor ${st.name} ${nextVis ? 'diaktifkan' : 'disembunyikan'}.`
+              );
+            },
+          });
+        });
+      });
 
       document.querySelectorAll('[data-score-multi-checkbox]').forEach((cb) => {
         cb.addEventListener('change', () => {
@@ -3612,7 +4059,7 @@
     }
 
     // =========================================================================
-    // PORTAL MURID (MENAMPILKAN TAHUN YANG DIMILIKI MURID SAJA)
+    // PORTAL MURID (TANPA INFO KELOMPOK & MENGHORMATI VISIBILITAS SKOR PER MURID)
     // =========================================================================
     function renderStudentPortal() {
       const student = db.students.find((s) => s.id === session.studentId);
@@ -3621,6 +4068,11 @@
         session.studentId = null;
         session.impersonatingAdmin = false;
         return renderLoginScreen();
+      }
+
+      const scoreVisible = isStudentScoreVisible(student);
+      if (!scoreVisible && ui.studentPortalTab === 'ranking') {
+        ui.studentPortalTab = 'infaq';
       }
 
       const studentYears = getStudentYears(student.id);
@@ -3670,7 +4122,13 @@
                       ${escapeHtml(syncStatusText)}
                     </span>
                   </div>
-                  <p class="text-xs text-zamrud-100">Informasi Infaq Bulanan, Peringkat &amp; Pengumuman</p>
+                  <p class="text-xs text-zamrud-100">
+                    ${
+                      scoreVisible
+                        ? 'Informasi Infaq Bulanan, Peringkat &amp; Pengumuman'
+                        : 'Informasi Infaq Bulanan &amp; Pengumuman'
+                    }
+                  </p>
                 </div>
               </div>
 
@@ -3711,7 +4169,7 @@
               }
             </div>
 
-            <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <section class="grid grid-cols-1 ${scoreVisible ? 'sm:grid-cols-3' : 'sm:grid-cols-1'} gap-4">
               <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-card">
                 <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">
                   ${year ? `Total Infaq (${escapeHtml(year)})` : 'Total Infaq'}
@@ -3729,17 +4187,21 @@
                 }
               </div>
 
-              <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-card">
-                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Peringkat Saat Ini</p>
-                <p class="text-2xl sm:text-3xl font-extrabold text-zamrud-900 mt-1">#${myRankInfo.rank}</p>
-                <p class="text-xs text-slate-500 mt-1">Dari ${ranked.length} murid terdaftar</p>
-              </div>
+              ${
+                scoreVisible
+                  ? `<div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-card">
+                      <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Peringkat Saat Ini</p>
+                      <p class="text-2xl sm:text-3xl font-extrabold text-zamrud-900 mt-1">#${myRankInfo.rank}</p>
+                      <p class="text-xs text-slate-500 mt-1">Dari ${ranked.length} murid terdaftar</p>
+                     </div>
 
-              <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-card">
-                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Skor</p>
-                <p class="text-2xl sm:text-3xl font-extrabold text-emas-700 mt-1">${myRankInfo.totalScore} Poin</p>
-                <p class="text-xs text-slate-500 mt-1">${myScoreLogs.length} catatan perubahan skor</p>
-              </div>
+                     <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-card">
+                      <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Skor</p>
+                      <p class="text-2xl sm:text-3xl font-extrabold text-emas-700 mt-1">${myRankInfo.totalScore} Poin</p>
+                      <p class="text-xs text-slate-500 mt-1">${myScoreLogs.length} catatan perubahan skor</p>
+                     </div>`
+                  : ''
+              }
             </section>
 
             <div class="flex items-center gap-2 flex-wrap">
@@ -3754,22 +4216,85 @@
               >
                 Informasi Pembayaran Infaq
               </button>
-              <button
-                type="button"
-                data-student-tab="ranking"
-                class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
-                  ui.studentPortalTab === 'ranking'
-                    ? 'bg-zamrud-800 text-white shadow-xs'
-                    : 'bg-white text-slate-600 border border-slate-200 hover:bg-krem-100'
-                }"
-              >
-                Peringkat &amp; Riwayat Skor
-              </button>
+              ${
+                scoreVisible
+                  ? `<button
+                      type="button"
+                      data-student-tab="ranking"
+                      class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
+                        ui.studentPortalTab === 'ranking'
+                          ? 'bg-zamrud-800 text-white shadow-xs'
+                          : 'bg-white text-slate-600 border border-slate-200 hover:bg-krem-100'
+                      }"
+                    >
+                      Peringkat &amp; Riwayat Skor
+                    </button>`
+                  : ''
+              }
             </div>
 
             ${
-              ui.studentPortalTab === 'infaq'
-                ? `<div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card space-y-4">
+              ui.studentPortalTab === 'ranking' && scoreVisible
+                ? `<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-6 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card">
+                      <h2 class="text-lg font-bold text-slate-800 mb-3">Peringkat Murid</h2>
+                      <div class="space-y-2.5">
+                        ${ranked
+                          .map(
+                            (item) => `
+                          <div class="p-3 rounded-xl border flex items-center justify-between gap-3 ${
+                            item.id === student.id
+                              ? 'border-zamrud-400 bg-zamrud-50/70'
+                              : 'border-slate-200/70 bg-white'
+                          }">
+                            <div class="flex items-center gap-3">
+                              <span class="w-8 h-8 rounded-lg bg-krem-100 text-slate-800 font-extrabold text-xs flex items-center justify-center">
+                                #${item.rank}
+                              </span>
+                              <span class="font-bold text-sm text-slate-800">
+                                ${escapeHtml(item.name)} ${
+                              item.id === student.id ? '<span class="text-xs text-zamrud-700">(Anda)</span>' : ''
+                            }
+                              </span>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-lg bg-zamrud-900 text-white text-xs font-bold">
+                              ${item.totalScore} Poin
+                            </span>
+                          </div>
+                        `
+                          )
+                          .join('')}
+                      </div>
+                    </div>
+
+                    <div class="lg:col-span-6 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card">
+                      <h2 class="text-lg font-bold text-slate-800 mb-3">Riwayat Skor Anda</h2>
+                      <div class="space-y-2.5 max-h-96 overflow-y-auto custom-scrollbar pr-1">
+                        ${
+                          myScoreLogs.length === 0
+                            ? `<p class="text-sm text-slate-500 text-center py-8">Belum ada catatan perubahan skor.</p>`
+                            : myScoreLogs
+                                .map(
+                                  (log) => `
+                                <div class="p-3.5 rounded-xl bg-krem-50 border border-slate-200/70 flex items-start justify-between gap-3">
+                                  <div>
+                                    <p class="text-sm font-semibold text-slate-800">${escapeHtml(log.reason)}</p>
+                                    <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(log.date)}</p>
+                                  </div>
+                                  <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold shrink-0 ${
+                                    log.delta >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                                  }">
+                                    ${log.delta >= 0 ? `+${log.delta}` : log.delta}
+                                  </span>
+                                </div>
+                              `
+                                )
+                                .join('')
+                        }
+                      </div>
+                    </div>
+                  </div>`
+                : `<div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
                         <h2 class="text-lg font-bold text-slate-800">
@@ -3841,65 +4366,6 @@
                             }).join('')}
                            </div>`
                     }
-                  </div>`
-                : `<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <div class="lg:col-span-6 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card">
-                      <h2 class="text-lg font-bold text-slate-800 mb-3">Peringkat Murid</h2>
-                      <div class="space-y-2.5">
-                        ${ranked
-                          .map(
-                            (item) => `
-                          <div class="p-3 rounded-xl border flex items-center justify-between gap-3 ${
-                            item.id === student.id
-                              ? 'border-zamrud-400 bg-zamrud-50/70'
-                              : 'border-slate-200/70 bg-white'
-                          }">
-                            <div class="flex items-center gap-3">
-                              <span class="w-8 h-8 rounded-lg bg-krem-100 text-slate-800 font-extrabold text-xs flex items-center justify-center">
-                                #${item.rank}
-                              </span>
-                              <span class="font-bold text-sm text-slate-800">
-                                ${escapeHtml(item.name)} ${
-                              item.id === student.id ? '<span class="text-xs text-zamrud-700">(Anda)</span>' : ''
-                            }
-                              </span>
-                            </div>
-                            <span class="px-2.5 py-1 rounded-lg bg-zamrud-900 text-white text-xs font-bold">
-                              ${item.totalScore} Poin
-                            </span>
-                          </div>
-                        `
-                          )
-                          .join('')}
-                      </div>
-                    </div>
-
-                    <div class="lg:col-span-6 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card">
-                      <h2 class="text-lg font-bold text-slate-800 mb-3">Riwayat Skor Anda</h2>
-                      <div class="space-y-2.5 max-h-96 overflow-y-auto custom-scrollbar pr-1">
-                        ${
-                          myScoreLogs.length === 0
-                            ? `<p class="text-sm text-slate-500 text-center py-8">Belum ada catatan perubahan skor.</p>`
-                            : myScoreLogs
-                                .map(
-                                  (log) => `
-                                <div class="p-3.5 rounded-xl bg-krem-50 border border-slate-200/70 flex items-start justify-between gap-3">
-                                  <div>
-                                    <p class="text-sm font-semibold text-slate-800">${escapeHtml(log.reason)}</p>
-                                    <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(log.date)}</p>
-                                  </div>
-                                  <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold shrink-0 ${
-                                    log.delta >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
-                                  }">
-                                    ${log.delta >= 0 ? `+${log.delta}` : log.delta}
-                                  </span>
-                                </div>
-                              `
-                                )
-                                .join('')
-                        }
-                      </div>
-                    </div>
                   </div>`
             }
           </main>
