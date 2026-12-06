@@ -114,7 +114,7 @@
     class="fixed bottom-4 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"
   ></div>
 
-  <!-- Modal Konfirmasi Standar untuk Setiap Perubahan / Edit / Hapus / Verifikasi Admin -->
+  <!-- Modal Konfirmasi Standar untuk Setiap Perubahan / Edit / Hapus -->
   <div
     id="confirm-modal"
     class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4"
@@ -331,7 +331,7 @@
     };
 
     const ADMIN_GOOGLE_UID = "WUW6t54EO3Qrjn8lI1td2cdNwJa2";
-    const STORAGE_KEY = 'tpa_al_ikhlash_v4_db';
+    const STORAGE_KEY = 'tpa_al_ikhlash_v5_db';
     const DB_ROOT_URL = firebaseConfig.databaseURL.replace(/\/$/, '') + '/portal';
     const DB_URL = `${DB_ROOT_URL}.json`;
     const IS_FIREBASE_READY = Boolean(firebaseConfig.apiKey && firebaseConfig.databaseURL);
@@ -372,21 +372,38 @@
       return { payments };
     }
 
-    function normalizePaymentRequest(raw, idx = 0) {
+    function normalizeReplyItem(raw, idx = 0) {
       if (!raw || typeof raw !== 'object') return null;
-      const status = ['pending', 'approved', 'rejected'].includes(raw.status) ? raw.status : 'pending';
       return {
-        id: typeof raw.id === 'string' && raw.id ? raw.id : `req-${idx + 1}`,
+        id: typeof raw.id === 'string' && raw.id ? raw.id : `rpl-${idx + 1}`,
+        senderRole: raw.senderRole === 'admin' ? 'admin' : 'student',
+        senderName: typeof raw.senderName === 'string' && raw.senderName.trim() ? raw.senderName.trim() : 'Pengguna',
+        message: typeof raw.message === 'string' ? raw.message.trim() : '',
+        date: typeof raw.date === 'string' ? raw.date : '',
+      };
+    }
+
+    function normalizeCommentItem(raw, idx = 0) {
+      if (!raw || typeof raw !== 'object') return null;
+      const msg = typeof raw.message === 'string' ? raw.message.trim() : '';
+      if (!msg) return null;
+
+      let replies = [];
+      if (Array.isArray(raw.replies)) {
+        replies = raw.replies.map((r, rIdx) => normalizeReplyItem(r, rIdx)).filter((r) => r && r.message);
+      } else if (raw.replies && typeof raw.replies === 'object') {
+        replies = Object.values(raw.replies)
+          .map((r, rIdx) => normalizeReplyItem(r, rIdx))
+          .filter((r) => r && r.message);
+      }
+
+      return {
+        id: typeof raw.id === 'string' && raw.id ? raw.id : `cmt-${idx + 1}`,
         studentId: typeof raw.studentId === 'string' ? raw.studentId : '',
         studentName: typeof raw.studentName === 'string' && raw.studentName.trim() ? raw.studentName.trim() : 'Murid',
-        year: typeof raw.year === 'string' && /^\d{4}$/.test(raw.year) ? raw.year : '2026',
-        month: typeof raw.month === 'string' && MONTHS.includes(raw.month) ? raw.month : 'Januari',
-        amount: Math.max(0, parseInt(raw.amount, 10) || 0),
-        note: typeof raw.note === 'string' ? raw.note : '',
-        status,
-        adminNote: typeof raw.adminNote === 'string' ? raw.adminNote : '',
-        createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : '',
-        updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : '',
+        message: msg,
+        date: typeof raw.date === 'string' ? raw.date : '',
+        replies,
       };
     }
 
@@ -439,7 +456,7 @@
           mainText:
             'Assalamu’alaikum Warahmatullahi Wabarakatuh. Kegiatan belajar mengajar TPA AL-IKHLASH berjalan rutin pukul 16.00 – 17.30 WIB. Mohon perhatian terkait kelengkapan perlengkapan mengaji dan informasi infaq bulanan.',
           studentAnnouncement:
-            'Semangat murajaah hafalan dan menjaga adab yang baik ya! Jika sudah membayar kas/infaq bulanan, silakan kirim notifikasi bulan & tahun agar diverifikasi admin.',
+            'Semangat murajaah hafalan dan menjaga adab yang baik ya! Silakan gunakan kolom komentar jika ada pertanyaan atau pesan untuk admin.',
           displayMode: 'marquee',
           speedSeconds: 22,
         },
@@ -449,7 +466,24 @@
           { id: 'trx-3', type: 'expense', title: 'Pembelian Buku Iqra & Spidol Papan Tulis', amount: 175000, date: '2026-12-03', note: 'Kebutuhan kelas mengaji' },
           { id: 'trx-4', type: 'expense', title: 'Konsumsi Kegiatan Rutin Pekan Ini', amount: 120000, date: '2026-12-04', note: 'Konsumsi murid & pengajar' },
         ],
-        paymentRequests: [],
+        comments: [
+          {
+            id: 'cmt-1',
+            studentId: 'mrd-1',
+            studentName: 'Fauzi',
+            message: 'Assalamu’alaikum Pak/Bu Ustadz, apakah besok setoran hafalan surat An-Naba dimulai dari awal?',
+            date: '05 Des 2026, 17:10',
+            replies: [
+              {
+                id: 'rpl-1',
+                senderRole: 'admin',
+                senderName: 'Admin TPA',
+                message: 'Wa’alaikumsalam Fauzi, silakan lanjutkan dari ayat yang terakhir disetorkan kemarin ya.',
+                date: '05 Des 2026, 17:25',
+              },
+            ],
+          },
+        ],
       };
     }
 
@@ -553,12 +587,12 @@
           }))
         : [];
 
-      let paymentRequests = [];
-      if (Array.isArray(raw.paymentRequests)) {
-        paymentRequests = raw.paymentRequests.map((r, idx) => normalizePaymentRequest(r, idx)).filter(Boolean);
-      } else if (raw.paymentRequests && typeof raw.paymentRequests === 'object') {
-        paymentRequests = Object.values(raw.paymentRequests)
-          .map((r, idx) => normalizePaymentRequest(r, idx))
+      let comments = [];
+      if (Array.isArray(raw.comments)) {
+        comments = raw.comments.map((c, idx) => normalizeCommentItem(c, idx)).filter(Boolean);
+      } else if (raw.comments && typeof raw.comments === 'object') {
+        comments = Object.values(raw.comments)
+          .map((c, idx) => normalizeCommentItem(c, idx))
           .filter(Boolean)
           .sort((a, b) => b.id.localeCompare(a.id));
       }
@@ -569,7 +603,7 @@
         scoreLogs,
         announcementConfig,
         transactions,
-        paymentRequests,
+        comments,
       };
     }
 
@@ -578,7 +612,7 @@
         ...db,
         transactions: Array.isArray(db.transactions) && db.transactions.length > 0 ? db.transactions : [],
         scoreLogs: Array.isArray(db.scoreLogs) && db.scoreLogs.length > 0 ? db.scoreLogs : [],
-        paymentRequests: Array.isArray(db.paymentRequests) && db.paymentRequests.length > 0 ? db.paymentRequests : [],
+        comments: Array.isArray(db.comments) && db.comments.length > 0 ? db.comments : [],
       };
     }
 
@@ -689,6 +723,9 @@
         if (lastCloudSnapshot && !Array.isArray(remote.scoreLogs) && db.scoreLogs.length === 0) {
           normalized.scoreLogs = [];
         }
+        if (lastCloudSnapshot && !remote.comments && db.comments.length === 0) {
+          normalized.comments = [];
+        }
 
         const serialized = JSON.stringify(normalized);
         if (serialized !== lastCloudSnapshot) {
@@ -754,12 +791,8 @@
 
       studentPortalYear: Object.keys(db.infaqYears).sort().pop() || '2026',
       studentPortalTab: 'infaq',
-      studentRequestForm: {
-        year: Object.keys(db.infaqYears).sort().pop() || '2026',
-        month: 'Desember',
-        amount: '',
-        note: '',
-      },
+      studentCommentDraft: '',
+      replyDrafts: {},
     };
 
     function pruneInvalidSelectedScoreStudents() {
@@ -1152,7 +1185,7 @@
           { label: 'Total Keseluruhan', value: formatRupiah(fin.totalOverall) },
         ],
         ackText:
-          'Saya memahami bahwa mereset data awal akan menghapus/menimpa seluruh perubahan data murid, infaq, skor peringkat, pengumuman, dan transaksi kas saat ini.',
+          'Saya memahami bahwa mereset data awal akan menghapus/menimpa seluruh perubahan data murid, infaq, skor peringkat, pengumuman, komentar, dan transaksi kas saat ini.',
         keyword: 'RESET',
         okText: 'Reset Data Sekarang',
         onExecute: () => {
@@ -1164,6 +1197,7 @@
           ui.studentYearInputs = {};
           ui.editingStudentId = null;
           ui.studentFormDraft = { name: '', password: '' };
+          ui.replyDrafts = {};
           pushDatabaseToCloud('Seluruh data berhasil direset ke data awal.');
         },
       });
@@ -1447,21 +1481,11 @@
       };
     }
 
-    function getPendingPaymentRequests() {
-      return (db.paymentRequests || []).filter((r) => r.status === 'pending');
-    }
-
     function getStatusBadgeClass(status) {
-      if (status === 'Lunas' || status === 'approved') return 'bg-emerald-100 text-emerald-800 border-emerald-200';
-      if (status === 'Sebagian' || status === 'pending') return 'bg-emas-100 text-emas-800 border-emas-300';
+      if (status === 'Lunas') return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+      if (status === 'Sebagian') return 'bg-emas-100 text-emas-800 border-emas-300';
       if (status === 'Belum Mengaji') return 'bg-slate-100 text-slate-700 border-slate-300';
       return 'bg-rose-100 text-rose-700 border-rose-200';
-    }
-
-    function getRequestStatusLabel(status) {
-      if (status === 'approved') return 'Terverifikasi (Lunas)';
-      if (status === 'rejected') return 'Ditolak';
-      return 'Menunggu Verifikasi';
     }
 
     // =========================================================================
@@ -1509,6 +1533,362 @@
           </div>
         </div>
       `;
+    }
+
+    // =========================================================================
+    // KOMPONEN KOMENTAR, BALASAN PESAN (ADMIN & MURID) & HAPUS PESAN (ADMIN)
+    // =========================================================================
+    async function addStudentComment(student) {
+      const textarea = document.getElementById('student-comment-input');
+      const msg = (textarea ? textarea.value : ui.studentCommentDraft || '').trim();
+
+      if (!msg) {
+        showToast('Isi komentar terlebih dahulu sebelum mengirim.', 'warning');
+        return;
+      }
+
+      const cmtId = 'cmt-' + Date.now();
+      const newComment = {
+        id: cmtId,
+        studentId: student.id,
+        studentName: student.name,
+        message: msg,
+        date: nowFormatted(),
+        replies: [],
+      };
+
+      if (!Array.isArray(db.comments)) db.comments = [];
+      db.comments.unshift(newComment);
+      saveDatabaseLocalOnly();
+      ui.studentCommentDraft = '';
+
+      if (IS_FIREBASE_READY) {
+        try {
+          const itemUrl = `${DB_ROOT_URL}/comments/${encodeURIComponent(cmtId)}.json`;
+          const res = await fetch(itemUrl, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(newComment),
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          lastCloudSnapshot = JSON.stringify(db);
+          showToast('Komentar berhasil dikirim.', 'success');
+        } catch (err) {
+          console.error('Gagal mengirim komentar ke Firebase:', err);
+          showToast('Tersimpan lokal; periksa aturan Realtime Database untuk comments.', 'warning');
+        }
+      } else {
+        showToast('Komentar berhasil dikirim.', 'success');
+      }
+
+      renderApp();
+    }
+
+    async function submitReplyToComment(commentId, actor) {
+      const cmt = (db.comments || []).find((c) => c.id === commentId);
+      if (!cmt) return;
+
+      const replyInput = document.querySelector(`[data-reply-input="${commentId}"]`);
+      const text = (replyInput ? replyInput.value : ui.replyDrafts[commentId] || '').trim();
+
+      if (!text) {
+        showToast('Tulis balasan pesan terlebih dahulu.', 'warning');
+        return;
+      }
+
+      const newReply = {
+        id: 'rpl-' + Date.now(),
+        senderRole: actor.role === 'admin' ? 'admin' : 'student',
+        senderName: actor.role === 'admin' ? 'Admin TPA' : actor.studentName || 'Murid',
+        message: text,
+        date: nowFormatted(),
+      };
+
+      if (!Array.isArray(cmt.replies)) cmt.replies = [];
+      cmt.replies.push(newReply);
+      delete ui.replyDrafts[commentId];
+
+      if (actor.role === 'admin') {
+        await pushDatabaseToCloud('Balasan admin terkirim.');
+        return;
+      }
+
+      saveDatabaseLocalOnly();
+      if (IS_FIREBASE_READY) {
+        try {
+          const cmtUrl = `${DB_ROOT_URL}/comments/${encodeURIComponent(commentId)}.json`;
+          const res = await fetch(cmtUrl, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(cmt),
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          lastCloudSnapshot = JSON.stringify(db);
+          showToast('Balasan pesan terkirim.', 'success');
+        } catch (err) {
+          console.error('Gagal mengirim balasan murid:', err);
+          showToast('Tersimpan lokal; periksa aturan Realtime Database untuk comments.', 'warning');
+        }
+      } else {
+        showToast('Balasan pesan terkirim.', 'success');
+      }
+      renderApp();
+    }
+
+    function deleteCommentOrReply(commentId, replyId = null) {
+      if (session.role !== 'admin') return;
+      const cmt = (db.comments || []).find((c) => c.id === commentId);
+      if (!cmt) return;
+
+      if (replyId) {
+        const rpl = (cmt.replies || []).find((r) => r.id === replyId);
+        if (!rpl) return;
+        openConfirmModal({
+          title: 'Hapus Balasan Pesan?',
+          message: `Hapus balasan dari ${rpl.senderName}: "${rpl.message}"?`,
+          okText: 'Ya, Hapus Balasan',
+          onConfirm: () => {
+            cmt.replies = (cmt.replies || []).filter((r) => r.id !== replyId);
+            pushDatabaseToCloud('Balasan pesan berhasil dihapus.');
+          },
+        });
+      } else {
+        openConfirmModal({
+          title: `Hapus Komentar ${cmt.studentName}?`,
+          message: `Hapus komentar "${cmt.message}" beserta seluruh balasan di dalamnya?`,
+          okText: 'Ya, Hapus Komentar',
+          onConfirm: () => {
+            db.comments = (db.comments || []).filter((c) => c.id !== commentId);
+            delete ui.replyDrafts[commentId];
+            pushDatabaseToCloud('Komentar berhasil dihapus.');
+          },
+        });
+      }
+    }
+
+    function renderCommentsSection({ viewerRole, viewerStudentId = null, viewerStudentName = 'Murid' }) {
+      const comments = db.comments || [];
+      const isAdmin = viewerRole === 'admin';
+
+      return `
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+            <div>
+              <h2 class="text-lg font-bold text-slate-800">Papan Komentar &amp; Balasan Pesan</h2>
+              <p class="text-xs text-slate-500 mt-0.5">
+                ${
+                  isAdmin
+                    ? 'Baca komentar murid, balas pesan, atau hapus pesan yang tidak diperlukan.'
+                    : 'Kirim komentar atau balas pesan langsung dengan admin TPA AL-IKHLASH.'
+                }
+              </p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-zamrud-50 text-zamrud-800 border border-zamrud-200 w-fit">
+              ${comments.length} Komentar
+            </span>
+          </div>
+
+          ${
+            !isAdmin
+              ? `<form id="student-comment-form" class="space-y-3">
+                  <div>
+                    <label for="student-comment-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                      Tulis Komentar Baru (${escapeHtml(viewerStudentName)})
+                    </label>
+                    <textarea
+                      id="student-comment-input"
+                      rows="2"
+                      placeholder="Tulis pesan atau pertanyaan Anda untuk admin..."
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                    >${escapeHtml(ui.studentCommentDraft || '')}</textarea>
+                  </div>
+                  <div class="flex justify-end">
+                    <button
+                      type="submit"
+                      class="px-4 py-2 rounded-xl bg-zamrud-700 hover:bg-zamrud-800 text-white font-bold text-xs sm:text-sm shadow-xs transition cursor-pointer"
+                    >
+                      Kirim Komentar
+                    </button>
+                  </div>
+                 </form>`
+              : ''
+          }
+
+          ${
+            comments.length === 0
+              ? `<p class="text-sm text-slate-500 text-center py-6">Belum ada komentar.</p>`
+              : `<div class="space-y-4 max-h-[34rem] overflow-y-auto custom-scrollbar pr-1">
+                  ${comments
+                    .map((cmt) => {
+                      const replies = Array.isArray(cmt.replies) ? cmt.replies : [];
+                      const draftVal = ui.replyDrafts[cmt.id] || '';
+                      const isOwnerStudent = !isAdmin && viewerStudentId && cmt.studentId === viewerStudentId;
+
+                      return `
+                      <div class="p-4 rounded-2xl border border-slate-200/85 bg-krem-50/55 space-y-3">
+                        <div class="flex items-start justify-between gap-2.5">
+                          <div class="space-y-1 min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                              <span class="font-extrabold text-slate-900 text-sm">${escapeHtml(cmt.studentName)}</span>
+                              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-zamrud-100 text-zamrud-900">
+                                Murid
+                              </span>
+                              ${
+                                isOwnerStudent
+                                  ? `<span class="text-[11px] font-semibold text-zamrud-700">(Komentar Anda)</span>`
+                                  : ''
+                              }
+                              <span class="text-[11px] text-slate-400">${escapeHtml(cmt.date || '')}</span>
+                            </div>
+                            <p class="text-sm text-slate-800 whitespace-pre-line leading-relaxed">${escapeHtml(
+                              cmt.message
+                            )}</p>
+                          </div>
+
+                          ${
+                            isAdmin
+                              ? `<button
+                                  type="button"
+                                  data-delete-comment="${cmt.id}"
+                                  class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer shrink-0"
+                                >
+                                  Hapus Pesan
+                                </button>`
+                              : ''
+                          }
+                        </div>
+
+                        ${
+                          replies.length > 0
+                            ? `<div class="pl-3 sm:pl-4 border-l-2 border-zamrud-300 space-y-2">
+                                ${replies
+                                  .map((rpl) => {
+                                    const isAdminReply = rpl.senderRole === 'admin';
+                                    return `
+                                    <div class="p-3 rounded-xl ${
+                                      isAdminReply
+                                        ? 'bg-zamrud-50/90 border border-zamrud-200/80'
+                                        : 'bg-white border border-slate-200/80'
+                                    } flex items-start justify-between gap-2">
+                                      <div class="min-w-0">
+                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                          <span class="text-xs font-extrabold ${
+                                            isAdminReply ? 'text-zamrud-900' : 'text-slate-800'
+                                          }">${escapeHtml(rpl.senderName)}</span>
+                                          <span class="px-2 py-0.2 rounded-full text-[10px] font-bold ${
+                                            isAdminReply
+                                              ? 'bg-emas-200/80 text-emas-900'
+                                              : 'bg-slate-100 text-slate-700'
+                                          }">
+                                            ${isAdminReply ? 'Admin' : 'Murid'}
+                                          </span>
+                                          <span class="text-[10px] text-slate-400">${escapeHtml(rpl.date || '')}</span>
+                                        </div>
+                                        <p class="text-xs sm:text-sm text-slate-700 mt-0.5 whitespace-pre-line leading-relaxed">${escapeHtml(
+                                          rpl.message
+                                        )}</p>
+                                      </div>
+                                      ${
+                                        isAdmin
+                                          ? `<button
+                                              type="button"
+                                              data-delete-reply-comment="${cmt.id}"
+                                              data-delete-reply-id="${rpl.id}"
+                                              title="Hapus balasan"
+                                              class="px-2 py-0.5 rounded-md text-[11px] font-semibold text-rose-600 hover:bg-rose-100 transition cursor-pointer shrink-0"
+                                            >
+                                              Hapus
+                                            </button>`
+                                          : ''
+                                      }
+                                    </div>
+                                  `;
+                                  })
+                                  .join('')}
+                               </div>`
+                            : ''
+                        }
+
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
+                          <input
+                            type="text"
+                            data-reply-input="${cmt.id}"
+                            value="${escapeHtml(draftVal)}"
+                            placeholder="${
+                              isAdmin ? 'Tulis balasan sebagai Admin...' : 'Tulis balasan pesan...'
+                            }"
+                            class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                          />
+                          <button
+                            type="button"
+                            data-send-reply="${cmt.id}"
+                            class="px-3.5 py-2 rounded-xl bg-zamrud-700 hover:bg-zamrud-800 text-white text-xs font-bold transition cursor-pointer shrink-0"
+                          >
+                            Balas
+                          </button>
+                        </div>
+                      </div>
+                    `;
+                    })
+                    .join('')}
+                 </div>`
+          }
+        </div>
+      `;
+    }
+
+    function attachCommentEvents({ viewerRole, viewerStudentId = null, viewerStudentName = 'Murid' }) {
+      const commentForm = document.getElementById('student-comment-form');
+      const commentInput = document.getElementById('student-comment-input');
+
+      commentInput?.addEventListener('input', (e) => {
+        ui.studentCommentDraft = e.target.value;
+      });
+
+      commentForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (viewerRole !== 'student' || !viewerStudentId) return;
+        await addStudentComment({ id: viewerStudentId, name: viewerStudentName });
+      });
+
+      document.querySelectorAll('[data-reply-input]').forEach((inp) => {
+        const cmtId = inp.getAttribute('data-reply-input');
+        inp.addEventListener('input', () => {
+          if (cmtId) ui.replyDrafts[cmtId] = inp.value;
+        });
+        inp.addEventListener('keydown', async (e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            if (cmtId) {
+              await submitReplyToComment(cmtId, { role: viewerRole, studentName: viewerStudentName });
+            }
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-send-reply]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const cmtId = btn.getAttribute('data-send-reply');
+          if (cmtId) {
+            await submitReplyToComment(cmtId, { role: viewerRole, studentName: viewerStudentName });
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-delete-comment]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cmtId = btn.getAttribute('data-delete-comment');
+          if (cmtId) deleteCommentOrReply(cmtId, null);
+        });
+      });
+
+      document.querySelectorAll('[data-delete-reply-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cmtId = btn.getAttribute('data-delete-reply-comment');
+          const rplId = btn.getAttribute('data-delete-reply-id');
+          if (cmtId && rplId) deleteCommentOrReply(cmtId, rplId);
+        });
+      });
     }
 
     // =========================================================================
@@ -1749,7 +2129,6 @@
           ui.loginError = '';
           const stYears = getStudentYears(matchedStudent.id);
           ui.studentPortalYear = stYears[stYears.length - 1] || '';
-          ui.studentRequestForm.year = stYears[stYears.length - 1] || getSortedYears().pop() || '2026';
           ui.studentPortalTab = 'infaq';
           showToast(`Selamat datang, ${matchedStudent.name}!`, 'success');
           renderApp();
@@ -1761,171 +2140,8 @@
     }
 
     // =========================================================================
-    // PANEL ADMIN & LOGIKA VERIFIKASI NOTIFIKASI BAYAR KAS MURID
+    // PANEL ADMIN
     // =========================================================================
-    function verifyPaymentRequest(requestId, decision) {
-      const reqItem = (db.paymentRequests || []).find((r) => r.id === requestId);
-      if (!reqItem || reqItem.status !== 'pending') return;
-
-      const isApprove = decision === 'approve';
-      openConfirmModal({
-        title: isApprove
-          ? `Verifikasi Lunas — ${reqItem.studentName}`
-          : `Tolak Pengajuan — ${reqItem.studentName}`,
-        message: isApprove
-          ? `Setujui pembayaran kas/infaq ${reqItem.studentName} untuk ${reqItem.month} ${reqItem.year} sebesar ${formatRupiah(
-              reqItem.amount
-            )} dan tandai sebagai Lunas?`
-          : `Tolak pengajuan pembayaran ${reqItem.studentName} untuk ${reqItem.month} ${reqItem.year} sebesar ${formatRupiah(
-              reqItem.amount
-            )}?`,
-        okText: isApprove ? 'Ya, Verifikasi Lunas' : 'Ya, Tolak Pengajuan',
-        onConfirm: () => {
-          reqItem.status = isApprove ? 'approved' : 'rejected';
-          reqItem.updatedAt = nowFormatted();
-
-          if (isApprove) {
-            ensureStudentYearEntry(reqItem.studentId, reqItem.year);
-            const prevCell = normalizeInfaqCell(db.infaqYears[reqItem.year].payments[reqItem.studentId][reqItem.month]);
-            const nextAmount = (parseInt(prevCell.amount, 10) || 0) + reqItem.amount;
-            const combinedNote = [
-              prevCell.note,
-              reqItem.note ? `Konfirmasi murid: ${reqItem.note}` : 'Terverifikasi dari notifikasi murid',
-            ]
-              .filter(Boolean)
-              .join(' | ');
-
-            db.infaqYears[reqItem.year].payments[reqItem.studentId][reqItem.month] = {
-              status: 'Lunas',
-              amount: nextAmount,
-              note: combinedNote,
-            };
-
-            db.transactions.unshift({
-              id: 'trx-' + Date.now(),
-              type: 'income',
-              title: `Infaq ${reqItem.month} ${reqItem.year} — ${reqItem.studentName}`,
-              amount: reqItem.amount,
-              date: todayIsoDate(),
-              note: reqItem.note || 'Diverifikasi dari notifikasi murid',
-            });
-          }
-
-          pushDatabaseToCloud(
-            isApprove
-              ? `Pembayaran ${reqItem.studentName} (${reqItem.month} ${reqItem.year}) diverifikasi Lunas.`
-              : `Pengajuan ${reqItem.studentName} (${reqItem.month} ${reqItem.year}) ditolak.`
-          );
-        },
-      });
-    }
-
-    function renderAdminPaymentRequestsCard() {
-      const requests = db.paymentRequests || [];
-      const pendingList = requests.filter((r) => r.status === 'pending');
-
-      return `
-        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
-            <div>
-              <div class="flex items-center gap-2 flex-wrap">
-                <h2 class="text-lg font-bold text-slate-800">Notifikasi Pembayaran Kas Murid</h2>
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${
-                  pendingList.length > 0
-                    ? 'bg-emas-100 text-emas-800 border border-emas-300'
-                    : 'bg-slate-100 text-slate-600 border border-slate-200'
-                }">
-                  ${pendingList.length} Menunggu Verifikasi
-                </span>
-              </div>
-              <p class="text-xs text-slate-500 mt-0.5">
-                Verifikasi pembayaran kas per bulan dan tahun yang dikirimkan murid.
-              </p>
-            </div>
-          </div>
-
-          ${
-            requests.length === 0
-              ? `<p class="text-sm text-slate-500 text-center py-6">Belum ada notifikasi pembayaran kas dari murid.</p>`
-              : `<div class="space-y-3 max-h-96 overflow-y-auto custom-scrollbar pr-1">
-                  ${requests
-                    .map((reqItem) => {
-                      const isPending = reqItem.status === 'pending';
-                      return `
-                      <div class="p-4 rounded-2xl border ${
-                        isPending ? 'border-emas-300 bg-emas-50/40' : 'border-slate-200/80 bg-krem-50/50'
-                      } flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
-                        <div class="space-y-1 min-w-0">
-                          <div class="flex items-center gap-2 flex-wrap">
-                            <span class="font-extrabold text-slate-900 text-sm">${escapeHtml(reqItem.studentName)}</span>
-                            <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-zamrud-100 text-zamrud-900">
-                              ${escapeHtml(reqItem.month)} ${escapeHtml(reqItem.year)}
-                            </span>
-                            <span class="text-sm font-extrabold text-emerald-700">${formatRupiah(reqItem.amount)}</span>
-                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getStatusBadgeClass(
-                              reqItem.status
-                            )}">
-                              ${getRequestStatusLabel(reqItem.status)}
-                            </span>
-                          </div>
-                          ${
-                            reqItem.note
-                              ? `<p class="text-xs text-slate-700"><span class="font-semibold">Catatan murid:</span> ${escapeHtml(
-                                  reqItem.note
-                                )}</p>`
-                              : ''
-                          }
-                          <p class="text-[11px] text-slate-500">
-                            Dikirim: ${escapeHtml(reqItem.createdAt || '-')}${
-                        reqItem.updatedAt && !isPending ? ` &bull; Diproses: ${escapeHtml(reqItem.updatedAt)}` : ''
-                      }
-                          </p>
-                        </div>
-
-                        ${
-                          isPending
-                            ? `<div class="flex items-center gap-2 shrink-0">
-                                <button
-                                  type="button"
-                                  data-verify-req="${reqItem.id}"
-                                  data-verify-decision="approve"
-                                  class="px-3.5 py-2 rounded-xl text-xs font-bold bg-zamrud-700 hover:bg-zamrud-800 text-white shadow-xs transition cursor-pointer"
-                                >
-                                  Verifikasi Lunas
-                                </button>
-                                <button
-                                  type="button"
-                                  data-verify-req="${reqItem.id}"
-                                  data-verify-decision="reject"
-                                  class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer"
-                                >
-                                  Tolak
-                                </button>
-                               </div>`
-                            : ''
-                        }
-                      </div>
-                    `;
-                    })
-                    .join('')}
-                 </div>`
-          }
-        </div>
-      `;
-    }
-
-    function attachAdminPaymentRequestEvents() {
-      document.querySelectorAll('[data-verify-req]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const reqId = btn.getAttribute('data-verify-req');
-          const decision = btn.getAttribute('data-verify-decision');
-          if (reqId && decision) {
-            verifyPaymentRequest(reqId, decision);
-          }
-        });
-      });
-    }
-
     function renderAdminDashboard() {
       const totalStudents = db.students.length;
       const fin = getFinanceSummary();
@@ -1934,14 +2150,15 @@
         ui.selectedInfaqYear = sortedYears[sortedYears.length - 1];
       }
       const dupes = getDuplicatePasswordMap();
-      const pendingCount = getPendingPaymentRequests().length;
+      const commentsCount = (db.comments || []).length;
 
       const navItems = [
         { id: 'students', label: 'Data Murid' },
-        { id: 'infaq', label: 'Pembayaran Infaq', badge: pendingCount },
+        { id: 'infaq', label: 'Pembayaran Infaq' },
         { id: 'ranking', label: 'Peringkat Skor' },
         { id: 'announcements', label: 'Pengumuman' },
         { id: 'finance', label: 'Pemasukan & Pengeluaran' },
+        { id: 'comments', label: 'Komentar', badge: commentsCount },
       ];
 
       return `
@@ -1967,20 +2184,9 @@
                     <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/35">
                       ${escapeHtml(syncStatusText)}
                     </span>
-                    ${
-                      pendingCount > 0
-                        ? `<button
-                            id="header-pending-notif-btn"
-                            type="button"
-                            class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emas-400 text-zamrud-950 shadow-xs transition cursor-pointer"
-                          >
-                            ${pendingCount} Notif Bayar Kas
-                          </button>`
-                        : ''
-                    }
                   </div>
                   <p class="text-xs text-zamrud-100 hidden sm:block">
-                    Manajemen Murid, Infaq, Peringkat, Pengumuman &amp; Keuangan
+                    Manajemen Murid, Infaq, Peringkat, Pengumuman, Keuangan &amp; Komentar
                   </p>
                 </div>
               </div>
@@ -2105,6 +2311,8 @@
           return renderAdminAnnouncementsTab();
         case 'finance':
           return renderAdminFinanceTab();
+        case 'comments':
+          return renderCommentsSection({ viewerRole: 'admin' });
         default:
           return renderAdminStudentsTab();
       }
@@ -2414,7 +2622,6 @@
           session.impersonatingAdmin = true;
           const stYears = getStudentYears(st.id);
           ui.studentPortalYear = stYears[stYears.length - 1] || '';
-          ui.studentRequestForm.year = stYears[stYears.length - 1] || getSortedYears().pop() || '2026';
           ui.studentPortalTab = 'infaq';
           showToast(`Masuk ke portal murid: ${st.name}`, 'info');
           renderApp();
@@ -2423,7 +2630,7 @@
     }
 
     // -----------------------------------------------------------------------
-    // TAB 2: PEMBAYARAN INFAQ BULANAN + VERIFIKASI NOTIFIKASI BAYAR KAS MURID
+    // TAB 2: PEMBAYARAN INFAQ BULANAN
     // -----------------------------------------------------------------------
     function renderAdminInfaqTab() {
       const years = getSortedYears();
@@ -2438,268 +2645,263 @@
       const filteredStudents = db.students.filter((st) => !query || st.name.toLowerCase().includes(query));
 
       return `
-        <div class="space-y-6">
-          ${renderAdminPaymentRequestsCard()}
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card space-y-5">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-800">Kelola Pembayaran Infaq Bulanan (Januari–Desember)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Pilih tahun aktif, atur tahun pada tiap baris murid, serta kelola status, nominal, dan catatan bulanan.
+              </p>
+            </div>
 
-          <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card space-y-5">
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-              <div>
-                <h2 class="text-lg font-bold text-slate-800">Kelola Pembayaran Infaq Bulanan (Januari–Desember)</h2>
-                <p class="text-xs text-slate-500 mt-0.5">
-                  Pilih tahun aktif, atur tahun pada tiap baris murid, serta kelola status, nominal, dan catatan bulanan.
-                </p>
-              </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="infaq-year-select" class="text-xs font-bold text-slate-600">Tahun:</label>
+              <select
+                id="infaq-year-select"
+                class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+              >
+                ${years
+                  .map((yr) => `<option value="${yr}" ${yr === activeYear ? 'selected' : ''}>${yr}</option>`)
+                  .join('')}
+              </select>
 
-              <div class="flex flex-wrap items-center gap-2">
-                <label for="infaq-year-select" class="text-xs font-bold text-slate-600">Tahun:</label>
-                <select
-                  id="infaq-year-select"
-                  class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-zamrud-500"
-                >
-                  ${years
-                    .map((yr) => `<option value="${yr}" ${yr === activeYear ? 'selected' : ''}>${yr}</option>`)
-                    .join('')}
-                </select>
+              <button
+                id="delete-year-btn"
+                type="button"
+                class="px-3 py-2 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer"
+              >
+                Hapus Tahun ${escapeHtml(activeYear)}
+              </button>
 
+              <div class="flex items-center gap-1.5">
+                <input
+                  id="new-year-input"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="4"
+                  value="${escapeHtml(ui.newYearInput)}"
+                  placeholder="Tahun (2027)"
+                  class="w-32 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                />
                 <button
-                  id="delete-year-btn"
+                  id="add-year-btn"
                   type="button"
-                  class="px-3 py-2 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold bg-zamrud-700 hover:bg-zamrud-800 text-white transition cursor-pointer"
                 >
-                  Hapus Tahun ${escapeHtml(activeYear)}
+                  + Tahun
                 </button>
-
-                <div class="flex items-center gap-1.5">
-                  <input
-                    id="new-year-input"
-                    type="text"
-                    inputmode="numeric"
-                    maxlength="4"
-                    value="${escapeHtml(ui.newYearInput)}"
-                    placeholder="Tahun (2027)"
-                    class="w-32 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-zamrud-500"
-                  />
-                  <button
-                    id="add-year-btn"
-                    type="button"
-                    class="px-3.5 py-2 rounded-xl text-xs font-bold bg-zamrud-700 hover:bg-zamrud-800 text-white transition cursor-pointer"
-                  >
-                    + Tahun
-                  </button>
-                </div>
               </div>
             </div>
+          </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-              <div class="p-3.5 rounded-2xl bg-zamrud-50/70 border border-zamrud-200/80">
-                <p class="text-[11px] font-bold uppercase tracking-wider text-zamrud-800">
-                  Total Nominal Infaq Tahun ${escapeHtml(activeYear)}
-                </p>
-                <p class="text-lg sm:text-xl font-extrabold text-zamrud-950 mt-0.5">
-                  ${formatRupiah(yearStats.totalNominalYear)}
-                </p>
-              </div>
-              <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200/80">
-                <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
-                  Jumlah Bulan Lunas (${escapeHtml(activeYear)})
-                </p>
-                <p class="text-lg sm:text-xl font-extrabold text-emerald-900 mt-0.5">
-                  ${yearStats.lunasCount} Bulan
-                </p>
-              </div>
-              <div class="p-3.5 rounded-2xl bg-emas-50/80 border border-emas-200/90">
-                <p class="text-[11px] font-bold uppercase tracking-wider text-emas-800">
-                  Sebagian &amp; Belum Lunas (${escapeHtml(activeYear)})
-                </p>
-                <p class="text-lg sm:text-xl font-extrabold text-emas-900 mt-0.5">
-                  ${yearStats.sebagianCount} Sebagian &bull; ${yearStats.belumLunasCount} Belum
-                </p>
-              </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div class="p-3.5 rounded-2xl bg-zamrud-50/70 border border-zamrud-200/80">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-zamrud-800">
+                Total Nominal Infaq Tahun ${escapeHtml(activeYear)}
+              </p>
+              <p class="text-lg sm:text-xl font-extrabold text-zamrud-950 mt-0.5">
+                ${formatRupiah(yearStats.totalNominalYear)}
+              </p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200/80">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+                Jumlah Bulan Lunas (${escapeHtml(activeYear)})
+              </p>
+              <p class="text-lg sm:text-xl font-extrabold text-emerald-900 mt-0.5">
+                ${yearStats.lunasCount} Bulan
+              </p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-emas-50/80 border border-emas-200/90">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-emas-800">
+                Sebagian &amp; Belum Lunas (${escapeHtml(activeYear)})
+              </p>
+              <p class="text-lg sm:text-xl font-extrabold text-emas-900 mt-0.5">
+                ${yearStats.sebagianCount} Sebagian &bull; ${yearStats.belumLunasCount} Belum
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="text-xs text-slate-600 flex flex-wrap items-center gap-2">
+              <span class="font-semibold">Status:</span>
+              <span class="px-2.5 py-0.5 rounded-full border font-bold ${getStatusBadgeClass('Lunas')}">Lunas</span>
+              <span class="px-2.5 py-0.5 rounded-full border font-bold ${getStatusBadgeClass('Sebagian')}">Sebagian</span>
+              <span class="px-2.5 py-0.5 rounded-full border font-bold ${getStatusBadgeClass('Belum Lunas')}">Belum Lunas</span>
+              <span class="px-2.5 py-0.5 rounded-full border font-bold ${getStatusBadgeClass('Belum Mengaji')}">Belum Mengaji</span>
             </div>
 
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div class="text-xs text-slate-600 flex flex-wrap items-center gap-2">
-                <span class="font-semibold">Status:</span>
-                <span class="px-2.5 py-0.5 rounded-full border font-bold ${getStatusBadgeClass('Lunas')}">Lunas</span>
-                <span class="px-2.5 py-0.5 rounded-full border font-bold ${getStatusBadgeClass('Sebagian')}">Sebagian</span>
-                <span class="px-2.5 py-0.5 rounded-full border font-bold ${getStatusBadgeClass('Belum Lunas')}">Belum Lunas</span>
-                <span class="px-2.5 py-0.5 rounded-full border font-bold ${getStatusBadgeClass('Belum Mengaji')}">Belum Mengaji</span>
-              </div>
+            <input
+              id="infaq-search-input"
+              type="text"
+              value="${escapeHtml(ui.infaqSearch)}"
+              placeholder="Cari nama murid..."
+              class="w-full sm:w-60 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+            />
+          </div>
 
-              <input
-                id="infaq-search-input"
-                type="text"
-                value="${escapeHtml(ui.infaqSearch)}"
-                placeholder="Cari nama murid..."
-                class="w-full sm:w-60 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-zamrud-500"
-              />
-            </div>
+          <div class="overflow-x-auto custom-scrollbar border border-slate-200 rounded-2xl">
+            <table class="w-full text-left border-collapse min-w-[1460px]">
+              <thead>
+                <tr class="bg-zamrud-900 text-white text-xs uppercase tracking-wider">
+                  <th class="py-3.5 px-3.5 min-w-[190px] sticky left-0 bg-zamrud-900 z-10 border-r border-zamrud-800">
+                    Nama Murid &amp; Tahun
+                  </th>
+                  ${MONTHS.map(
+                    (m) => `<th class="py-3.5 px-3 min-w-[175px] border-r border-zamrud-800/60">${m}</th>`
+                  ).join('')}
+                  <th class="py-3.5 px-4 min-w-[190px] bg-zamrud-950">Rekap Tahun ${escapeHtml(activeYear)}</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 text-xs">
+                ${
+                  filteredStudents.length === 0
+                    ? `<tr><td colspan="${
+                        MONTHS.length + 2
+                      }" class="py-8 text-center text-slate-500 text-sm">Belum ada murid / tidak ada yang cocok.</td></tr>`
+                    : filteredStudents
+                        .map((st) => {
+                          const stYears = getStudentYears(st.id);
+                          const hasActiveYear = stYears.includes(activeYear);
+                          const rowPayments = hasActiveYear ? db.infaqYears[activeYear].payments[st.id] || {} : {};
+                          const stSummary = hasActiveYear
+                            ? getStudentYearInfaqSummary(activeYear, st.id)
+                            : { totalAmount: 0, lunasCount: 0, sebagianCount: 0 };
+                          const draftYearVal = ui.studentYearInputs[st.id] || '';
 
-            <div class="overflow-x-auto custom-scrollbar border border-slate-200 rounded-2xl">
-              <table class="w-full text-left border-collapse min-w-[1460px]">
-                <thead>
-                  <tr class="bg-zamrud-900 text-white text-xs uppercase tracking-wider">
-                    <th class="py-3.5 px-3.5 min-w-[190px] sticky left-0 bg-zamrud-900 z-10 border-r border-zamrud-800">
-                      Nama Murid &amp; Tahun
-                    </th>
-                    ${MONTHS.map(
-                      (m) => `<th class="py-3.5 px-3 min-w-[175px] border-r border-zamrud-800/60">${m}</th>`
-                    ).join('')}
-                    <th class="py-3.5 px-4 min-w-[190px] bg-zamrud-950">Rekap Tahun ${escapeHtml(activeYear)}</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-200 text-xs">
-                  ${
-                    filteredStudents.length === 0
-                      ? `<tr><td colspan="${
-                          MONTHS.length + 2
-                        }" class="py-8 text-center text-slate-500 text-sm">Belum ada murid / tidak ada yang cocok.</td></tr>`
-                      : filteredStudents
-                          .map((st) => {
-                            const stYears = getStudentYears(st.id);
-                            const hasActiveYear = stYears.includes(activeYear);
-                            const rowPayments = hasActiveYear ? db.infaqYears[activeYear].payments[st.id] || {} : {};
-                            const stSummary = hasActiveYear
-                              ? getStudentYearInfaqSummary(activeYear, st.id)
-                              : { totalAmount: 0, lunasCount: 0, sebagianCount: 0 };
-                            const draftYearVal = ui.studentYearInputs[st.id] || '';
+                          return `
+                          <tr class="hover:bg-krem-50/60">
+                            <td class="py-2.5 px-3 bg-white sticky left-0 z-10 border-r border-slate-200 align-top space-y-1.5">
+                              <div class="font-bold text-slate-800 text-sm leading-tight">${escapeHtml(st.name)}</div>
 
-                            return `
-                            <tr class="hover:bg-krem-50/60">
-                              <td class="py-2.5 px-3 bg-white sticky left-0 z-10 border-r border-slate-200 align-top space-y-1.5">
-                                <div class="font-bold text-slate-800 text-sm leading-tight">${escapeHtml(st.name)}</div>
+                              <div class="flex flex-wrap items-center gap-1">
+                                ${stYears
+                                  .map(
+                                    (yr) => `
+                                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold ${
+                                    yr === activeYear
+                                      ? 'bg-zamrud-100 text-zamrud-900'
+                                      : 'bg-krem-100 text-slate-600'
+                                  }">
+                                    <span>${escapeHtml(yr)}</span>
+                                    <button
+                                      type="button"
+                                      data-remove-student-year-st="${st.id}"
+                                      data-remove-student-year="${yr}"
+                                      title="Hapus ${escapeHtml(yr)}"
+                                      class="text-slate-400 hover:text-rose-600 font-bold leading-none cursor-pointer"
+                                    >&times;</button>
+                                  </span>
+                                `
+                                  )
+                                  .join('')}
+                              </div>
 
-                                <div class="flex flex-wrap items-center gap-1">
-                                  ${stYears
-                                    .map(
-                                      (yr) => `
-                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold ${
-                                      yr === activeYear
-                                        ? 'bg-zamrud-100 text-zamrud-900'
-                                        : 'bg-krem-100 text-slate-600'
-                                    }">
-                                      <span>${escapeHtml(yr)}</span>
-                                      <button
-                                        type="button"
-                                        data-remove-student-year-st="${st.id}"
-                                        data-remove-student-year="${yr}"
-                                        title="Hapus ${escapeHtml(yr)}"
-                                        class="text-slate-400 hover:text-rose-600 font-bold leading-none cursor-pointer"
-                                      >&times;</button>
-                                    </span>
-                                  `
-                                    )
-                                    .join('')}
-                                </div>
-
-                                <div class="inline-flex items-center rounded-md border border-slate-200 bg-krem-50/70 overflow-hidden">
-                                  <input
-                                    type="text"
-                                    inputmode="numeric"
-                                    maxlength="4"
-                                    value="${escapeHtml(draftYearVal)}"
-                                    placeholder="YYYY"
-                                    data-student-year-input="${st.id}"
-                                    class="student-year-input w-12 px-1.5 py-0.5 bg-transparent text-[11px] text-slate-700 placeholder-slate-400 focus:outline-none"
-                                  />
-                                  <button
-                                    type="button"
-                                    data-add-student-year="${st.id}"
-                                    title="Tambah tahun"
-                                    class="px-1.5 py-0.5 text-[11px] font-bold text-zamrud-800 hover:bg-zamrud-100 border-l border-slate-200 cursor-pointer leading-none"
-                                  >+</button>
-                                </div>
-                              </td>
-                              ${
-                                !hasActiveYear
-                                  ? `<td colspan="${MONTHS.length}" class="p-4 text-center text-slate-400 italic bg-krem-50/40">
-                                      Tidak ada data tahun ${escapeHtml(activeYear)}
-                                     </td>`
-                                  : MONTHS.map((m) => {
-                                      const cell = normalizeInfaqCell(rowPayments[m]);
-                                      return `
-                                        <td class="p-2.5 border-r border-slate-100 align-top space-y-1.5">
-                                          <select
-                                            data-infaq-status-st="${st.id}"
-                                            data-infaq-status-month="${m}"
-                                            class="infaq-status-select w-full px-2 py-1.5 rounded-lg border text-xs font-bold cursor-pointer focus:outline-none focus:ring-2 focus:ring-zamrud-500 ${getStatusBadgeClass(
-                                              cell.status
-                                            )}"
-                                          >
-                                            ${INFAQ_STATUSES.map(
-                                              (opt) =>
-                                                `<option value="${opt}" ${
-                                                  cell.status === opt ? 'selected' : ''
-                                                }>${opt}</option>`
-                                            ).join('')}
-                                          </select>
-                                          <div class="relative">
-                                            <span class="absolute left-2.5 top-1.5 text-[11px] font-bold text-slate-500">Rp</span>
-                                            <input
-                                              type="text"
-                                              inputmode="numeric"
-                                              value="${escapeHtml(formatThousandsDot(cell.amount))}"
-                                              placeholder="0"
-                                              data-infaq-amount-st="${st.id}"
-                                              data-infaq-amount-month="${m}"
-                                              class="infaq-amount-input w-full pl-7 pr-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zamrud-500"
-                                            />
-                                          </div>
+                              <div class="inline-flex items-center rounded-md border border-slate-200 bg-krem-50/70 overflow-hidden">
+                                <input
+                                  type="text"
+                                  inputmode="numeric"
+                                  maxlength="4"
+                                  value="${escapeHtml(draftYearVal)}"
+                                  placeholder="YYYY"
+                                  data-student-year-input="${st.id}"
+                                  class="student-year-input w-12 px-1.5 py-0.5 bg-transparent text-[11px] text-slate-700 placeholder-slate-400 focus:outline-none"
+                                />
+                                <button
+                                  type="button"
+                                  data-add-student-year="${st.id}"
+                                  title="Tambah tahun"
+                                  class="px-1.5 py-0.5 text-[11px] font-bold text-zamrud-800 hover:bg-zamrud-100 border-l border-slate-200 cursor-pointer leading-none"
+                                >+</button>
+                              </div>
+                            </td>
+                            ${
+                              !hasActiveYear
+                                ? `<td colspan="${MONTHS.length}" class="p-4 text-center text-slate-400 italic bg-krem-50/40">
+                                    Tidak ada data tahun ${escapeHtml(activeYear)}
+                                   </td>`
+                                : MONTHS.map((m) => {
+                                    const cell = normalizeInfaqCell(rowPayments[m]);
+                                    return `
+                                      <td class="p-2.5 border-r border-slate-100 align-top space-y-1.5">
+                                        <select
+                                          data-infaq-status-st="${st.id}"
+                                          data-infaq-status-month="${m}"
+                                          class="infaq-status-select w-full px-2 py-1.5 rounded-lg border text-xs font-bold cursor-pointer focus:outline-none focus:ring-2 focus:ring-zamrud-500 ${getStatusBadgeClass(
+                                            cell.status
+                                          )}"
+                                        >
+                                          ${INFAQ_STATUSES.map(
+                                            (opt) =>
+                                              `<option value="${opt}" ${
+                                                cell.status === opt ? 'selected' : ''
+                                              }>${opt}</option>`
+                                          ).join('')}
+                                        </select>
+                                        <div class="relative">
+                                          <span class="absolute left-2.5 top-1.5 text-[11px] font-bold text-slate-500">Rp</span>
                                           <input
                                             type="text"
-                                            value="${escapeHtml(cell.note)}"
-                                            placeholder="Catatan pembayaran..."
-                                            data-infaq-note-st="${st.id}"
-                                            data-infaq-note-month="${m}"
-                                            class="infaq-note-input w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                                            inputmode="numeric"
+                                            value="${escapeHtml(formatThousandsDot(cell.amount))}"
+                                            placeholder="0"
+                                            data-infaq-amount-st="${st.id}"
+                                            data-infaq-amount-month="${m}"
+                                            class="infaq-amount-input w-full pl-7 pr-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zamrud-500"
                                           />
-                                        </td>
-                                      `;
-                                    }).join('')
+                                        </div>
+                                        <input
+                                          type="text"
+                                          value="${escapeHtml(cell.note)}"
+                                          placeholder="Catatan pembayaran..."
+                                          data-infaq-note-st="${st.id}"
+                                          data-infaq-note-month="${m}"
+                                          class="infaq-note-input w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                                        />
+                                      </td>
+                                    `;
+                                  }).join('')
+                            }
+                            <td class="p-3 bg-zamrud-50/40 align-middle">
+                              ${
+                                !hasActiveYear
+                                  ? `<p class="text-[11px] text-slate-400 italic">-</p>`
+                                  : `<p class="text-[11px] font-semibold text-slate-500">Total Tahun ${escapeHtml(
+                                      activeYear
+                                    )}</p>
+                                     <p class="text-sm font-extrabold text-zamrud-900 mt-0.5">
+                                      ${formatRupiah(stSummary.totalAmount)}
+                                     </p>
+                                     <p class="text-[11px] text-slate-600 mt-1">
+                                      ${stSummary.lunasCount}/12 bln lunas &bull; ${stSummary.sebagianCount} sebagian
+                                     </p>`
                               }
-                              <td class="p-3 bg-zamrud-50/40 align-middle">
-                                ${
-                                  !hasActiveYear
-                                    ? `<p class="text-[11px] text-slate-400 italic">-</p>`
-                                    : `<p class="text-[11px] font-semibold text-slate-500">Total Tahun ${escapeHtml(
-                                        activeYear
-                                      )}</p>
-                                       <p class="text-sm font-extrabold text-zamrud-900 mt-0.5">
-                                        ${formatRupiah(stSummary.totalAmount)}
-                                       </p>
-                                       <p class="text-[11px] text-slate-600 mt-1">
-                                        ${stSummary.lunasCount}/12 bln lunas &bull; ${stSummary.sebagianCount} sebagian
-                                       </p>`
-                                }
-                              </td>
-                            </tr>
-                          `;
-                          })
-                          .join('')
-                  }
-                </tbody>
-                <tfoot>
-                  <tr class="bg-krem-100 border-t-2 border-slate-300 text-xs font-extrabold text-slate-800">
-                    <td class="py-3.5 px-4 sticky left-0 bg-krem-100 z-10 border-r border-slate-200">
-                      TOTAL TAHUN ${escapeHtml(activeYear)}
-                    </td>
-                    <td colspan="${MONTHS.length}" class="py-3.5 px-4 text-slate-600 font-semibold">
-                      Akumulasi ${yearStats.studentCount} murid pada tahun ${escapeHtml(activeYear)}
-                    </td>
-                    <td class="py-3.5 px-4 bg-zamrud-100/80 text-zamrud-950 text-sm">
-                      ${formatRupiah(yearStats.totalNominalYear)}
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
+                            </td>
+                          </tr>
+                        `;
+                        })
+                        .join('')
+                }
+              </tbody>
+              <tfoot>
+                <tr class="bg-krem-100 border-t-2 border-slate-300 text-xs font-extrabold text-slate-800">
+                  <td class="py-3.5 px-4 sticky left-0 bg-krem-100 z-10 border-r border-slate-200">
+                    TOTAL TAHUN ${escapeHtml(activeYear)}
+                  </td>
+                  <td colspan="${MONTHS.length}" class="py-3.5 px-4 text-slate-600 font-semibold">
+                    Akumulasi ${yearStats.studentCount} murid pada tahun ${escapeHtml(activeYear)}
+                  </td>
+                  <td class="py-3.5 px-4 bg-zamrud-100/80 text-zamrud-950 text-sm">
+                    ${formatRupiah(yearStats.totalNominalYear)}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
           </div>
         </div>
       `;
     }
 
     function attachAdminInfaqEvents() {
-      attachAdminPaymentRequestEvents();
       const activeYear = ui.selectedInfaqYear;
 
       document.getElementById('infaq-year-select')?.addEventListener('change', (e) => {
@@ -2904,7 +3106,7 @@
     }
 
     // -----------------------------------------------------------------------
-    // TAB 3: PERINGKAT MURID (SATUAN, MASSAL MULTI-MURID, HAPUS SATUAN & MASSAL)
+    // TAB 3: PERINGKAT MURID
     // -----------------------------------------------------------------------
     function renderAdminRankingTab() {
       pruneInvalidSelectedScoreStudents();
@@ -3812,11 +4014,6 @@
         });
       });
 
-      document.getElementById('header-pending-notif-btn')?.addEventListener('click', () => {
-        ui.adminTab = 'infaq';
-        renderApp();
-      });
-
       document.getElementById('logout-btn')?.addEventListener('click', async () => {
         if (IS_FIREBASE_READY && firebase.auth().currentUser) {
           try {
@@ -3852,80 +4049,15 @@
         case 'finance':
           attachAdminFinanceEvents();
           break;
+        case 'comments':
+          attachCommentEvents({ viewerRole: 'admin' });
+          break;
       }
     }
 
     // =========================================================================
-    // PORTAL MURID (MENAMPILKAN TAHUN YANG DIMILIKI MURID + KIRIM NOTIF BAYAR KAS)
+    // PORTAL MURID (MENAMPILKAN TAHUN YANG DIMILIKI MURID + KOMENTAR & BALASAN)
     // =========================================================================
-    async function submitStudentPaymentRequest(student) {
-      const yearSelect = document.getElementById('student-req-year-select');
-      const monthSelect = document.getElementById('student-req-month-select');
-      const amountInput = document.getElementById('student-req-amount-input');
-      const noteInput = document.getElementById('student-req-note-input');
-
-      const year = (yearSelect?.value || ui.studentRequestForm.year || '').trim();
-      const month = (monthSelect?.value || ui.studentRequestForm.month || '').trim();
-      const amount = parseWholeNumberInput(amountInput?.value);
-      const note = (noteInput?.value || '').trim();
-
-      if (!/^\d{4}$/.test(year)) {
-        showToast('Pilih tahun pembayaran yang valid.', 'warning');
-        return;
-      }
-      if (!MONTHS.includes(month)) {
-        showToast('Pilih bulan pembayaran yang valid.', 'warning');
-        return;
-      }
-      if (!Number.isFinite(amount) || amount <= 0) {
-        showToast('Nominal pembayaran harus berupa angka lebih dari 0.', 'warning');
-        return;
-      }
-
-      const reqId = 'req-' + Date.now();
-      const stamp = nowFormatted();
-      const newReq = {
-        id: reqId,
-        studentId: student.id,
-        studentName: student.name,
-        year,
-        month,
-        amount,
-        note,
-        status: 'pending',
-        adminNote: '',
-        createdAt: stamp,
-        updatedAt: stamp,
-      };
-
-      if (!Array.isArray(db.paymentRequests)) db.paymentRequests = [];
-      db.paymentRequests.unshift(newReq);
-      saveDatabaseLocalOnly();
-
-      if (IS_FIREBASE_READY) {
-        try {
-          const itemUrl = `${DB_ROOT_URL}/paymentRequests/${encodeURIComponent(reqId)}.json`;
-          const res = await fetch(itemUrl, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(newReq),
-          });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          lastCloudSnapshot = JSON.stringify(db);
-          showToast(`Notifikasi pembayaran ${month} ${year} terkirim ke Admin.`, 'success');
-        } catch (err) {
-          console.error('Gagal mengirim notifikasi ke Firebase:', err);
-          showToast('Tersimpan lokal; periksa aturan Realtime Database untuk paymentRequests.', 'warning');
-        }
-      } else {
-        showToast(`Notifikasi pembayaran ${month} ${year} berhasil dikirim.`, 'success');
-      }
-
-      ui.studentRequestForm.amount = '';
-      ui.studentRequestForm.note = '';
-      renderApp();
-    }
-
     function renderStudentPortal() {
       const student = db.students.find((s) => s.id === session.studentId);
       if (!student) {
@@ -3948,13 +4080,6 @@
         ensureStudentYearEntry(student.id, year);
       }
 
-      const availableReqYears = hasStudentYear ? studentYears : getSortedYears();
-      if (!availableReqYears.includes(ui.studentRequestForm.year)) {
-        ui.studentRequestForm.year = availableReqYears[availableReqYears.length - 1] || '2026';
-      }
-
-      const myPaymentRequests = (db.paymentRequests || []).filter((r) => r.studentId === student.id);
-
       const yearPayments = year ? db.infaqYears[year].payments[student.id] || {} : {};
       const stYearSummary = year
         ? getStudentYearInfaqSummary(year, student.id)
@@ -3964,6 +4089,7 @@
       const myRankInfo = ranked.find((r) => r.id === student.id) || { totalScore: 0, rank: '-' };
       const myScoreLogs = (db.scoreLogs || []).filter((l) => l.studentId === student.id);
       const studentAnnText = (db.announcementConfig.studentAnnouncement || db.announcementConfig.mainText || '').trim();
+      const commentsCount = (db.comments || []).length;
 
       return `
         <div class="min-h-screen flex flex-col bg-krem-50">
@@ -3989,7 +4115,7 @@
                       ${escapeHtml(syncStatusText)}
                     </span>
                   </div>
-                  <p class="text-xs text-zamrud-100">Informasi Infaq Bulanan, Konfirmasi Bayar Kas, Peringkat &amp; Pengumuman</p>
+                  <p class="text-xs text-zamrud-100">Informasi Infaq Bulanan, Peringkat, Pengumuman &amp; Komentar</p>
                 </div>
               </div>
 
@@ -4084,205 +4210,105 @@
               >
                 Peringkat &amp; Riwayat Skor
               </button>
+              <button
+                type="button"
+                data-student-tab="comments"
+                class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer inline-flex items-center gap-1.5 ${
+                  ui.studentPortalTab === 'comments'
+                    ? 'bg-zamrud-800 text-white shadow-xs'
+                    : 'bg-white text-slate-600 border border-slate-200 hover:bg-krem-100'
+                }"
+              >
+                <span>Komentar</span>
+                ${
+                  commentsCount > 0
+                    ? `<span class="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-emas-400 text-zamrud-950">${commentsCount}</span>`
+                    : ''
+                }
+              </button>
             </div>
 
             ${
               ui.studentPortalTab === 'infaq'
-                ? `<div class="space-y-6">
-                    <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card space-y-5">
+                ? `<div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
-                        <h2 class="text-lg font-bold text-slate-800">Kirim Notifikasi Sudah Bayar Kas / Infaq</h2>
-                        <p class="text-xs text-slate-500 mt-0.5">
-                          Pilih bulan dan tahun pembayaran agar admin dapat memverifikasi dan memperbarui status kas Anda.
-                        </p>
+                        <h2 class="text-lg font-bold text-slate-800">
+                          ${
+                            year
+                              ? `Rincian Pembayaran Infaq Tahun ${escapeHtml(year)}`
+                              : 'Rincian Pembayaran Infaq'
+                          }
+                        </h2>
+                        ${
+                          year
+                            ? `<p class="text-xs text-slate-500">
+                                Total dibayarkan tahun ${escapeHtml(year)}: <strong class="text-emerald-700">${formatRupiah(
+                                  stYearSummary.totalAmount
+                                )}</strong> (${stYearSummary.lunasCount}/12 bulan lunas).
+                               </p>`
+                            : `<p class="text-xs text-slate-500">Belum ada tahun infaq yang terdaftar untuk akun murid ini.</p>`
+                        }
                       </div>
-
-                      <form id="student-payment-request-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                        <div>
-                          <label for="student-req-year-select" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                            Tahun
-                          </label>
-                          <select
-                            id="student-req-year-select"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-zamrud-500"
-                          >
-                            ${availableReqYears
-                              .map(
-                                (yr) =>
-                                  `<option value="${yr}" ${
-                                    yr === ui.studentRequestForm.year ? 'selected' : ''
-                                  }>${yr}</option>`
-                              )
-                              .join('')}
-                          </select>
-                        </div>
-
-                        <div>
-                          <label for="student-req-month-select" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                            Bulan
-                          </label>
-                          <select
-                            id="student-req-month-select"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-zamrud-500"
-                          >
-                            ${MONTHS.map(
-                              (m) =>
-                                `<option value="${m}" ${
-                                  m === ui.studentRequestForm.month ? 'selected' : ''
-                                }>${m}</option>`
-                            ).join('')}
-                          </select>
-                        </div>
-
-                        <div>
-                          <label for="student-req-amount-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                            Nominal Bayar (Rp)
-                          </label>
-                          <input
-                            id="student-req-amount-input"
-                            type="text"
-                            inputmode="numeric"
-                            value="${escapeHtml(ui.studentRequestForm.amount)}"
-                            placeholder="50.000"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-zamrud-500"
-                          />
-                        </div>
-
-                        <div>
-                          <label for="student-req-note-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                            Keterangan / Metode
-                          </label>
-                          <input
-                            id="student-req-note-input"
-                            type="text"
-                            value="${escapeHtml(ui.studentRequestForm.note)}"
-                            placeholder="Contoh: Transfer / Tunai"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-zamrud-500"
-                          />
-                        </div>
-
-                        <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
-                          <button
-                            type="submit"
-                            class="px-5 py-2.5 rounded-xl bg-zamrud-700 hover:bg-zamrud-800 text-white font-bold text-sm shadow-xs transition cursor-pointer"
-                          >
-                            Kirim Notifikasi ke Admin
-                          </button>
-                        </div>
-                      </form>
-
                       ${
-                        myPaymentRequests.length > 0
-                          ? `<div class="pt-4 border-t border-slate-100 space-y-2.5">
-                              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">
-                                Status Notifikasi Pembayaran Anda
-                              </h3>
-                              <div class="space-y-2 max-h-52 overflow-y-auto custom-scrollbar pr-1">
-                                ${myPaymentRequests
-                                  .map(
-                                    (r) => `
-                                  <div class="p-3 rounded-xl bg-krem-50 border border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
-                                    <div>
-                                      <span class="font-extrabold text-slate-800">${escapeHtml(
-                                        r.month
-                                      )} ${escapeHtml(r.year)}</span>
-                                      <span class="font-bold text-emerald-700 ml-1.5">${formatRupiah(r.amount)}</span>
-                                      ${
-                                        r.note
-                                          ? `<span class="text-slate-600 ml-1.5">&bull; ${escapeHtml(r.note)}</span>`
-                                          : ''
-                                      }
-                                      <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(r.createdAt || '')}</p>
-                                    </div>
-                                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${getStatusBadgeClass(
-                                      r.status
-                                    )}">
-                                      ${getRequestStatusLabel(r.status)}
-                                    </span>
-                                  </div>
-                                `
-                                  )
+                        hasStudentYear
+                          ? `<div class="flex items-center gap-2">
+                              <label for="student-year-select" class="text-xs font-bold text-slate-600">Pilih Tahun:</label>
+                              <select
+                                id="student-year-select"
+                                class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                              >
+                                ${studentYears
+                                  .map((yr) => `<option value="${yr}" ${yr === year ? 'selected' : ''}>${yr}</option>`)
                                   .join('')}
-                              </div>
+                              </select>
                              </div>`
                           : ''
                       }
                     </div>
 
-                    <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card space-y-4">
-                      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                          <h2 class="text-lg font-bold text-slate-800">
-                            ${
-                              year
-                                ? `Rincian Pembayaran Infaq Tahun ${escapeHtml(year)}`
-                                : 'Rincian Pembayaran Infaq'
-                            }
-                          </h2>
-                          ${
-                            year
-                              ? `<p class="text-xs text-slate-500">
-                                  Total dibayarkan tahun ${escapeHtml(year)}: <strong class="text-emerald-700">${formatRupiah(
-                                    stYearSummary.totalAmount
-                                  )}</strong> (${stYearSummary.lunasCount}/12 bulan lunas).
-                                 </p>`
-                              : `<p class="text-xs text-slate-500">Belum ada tahun infaq yang terdaftar untuk akun murid ini.</p>`
-                          }
-                        </div>
-                        ${
-                          hasStudentYear
-                            ? `<div class="flex items-center gap-2">
-                                <label for="student-year-select" class="text-xs font-bold text-slate-600">Pilih Tahun:</label>
-                                <select
-                                  id="student-year-select"
-                                  class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-zamrud-500"
-                                >
-                                  ${studentYears
-                                    .map((yr) => `<option value="${yr}" ${yr === year ? 'selected' : ''}>${yr}</option>`)
-                                    .join('')}
-                                </select>
-                               </div>`
-                            : ''
-                        }
-                      </div>
-
-                      ${
-                        !year
-                          ? `<div class="p-6 rounded-2xl bg-krem-50 border border-slate-200 text-center space-y-1">
-                              <p class="text-sm font-bold text-slate-700">Belum Ada Tahun Infaq Terdaftar</p>
-                              <p class="text-xs text-slate-500">Hubungi admin agar tahun pembayaran infaq ditambahkan untuk akun Anda.</p>
-                             </div>`
-                          : `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                              ${MONTHS.map((m) => {
-                                const cell = normalizeInfaqCell(yearPayments[m]);
-                                return `
-                                  <div class="p-4 rounded-2xl border border-slate-200/80 bg-krem-50/50 flex flex-col justify-between gap-2">
-                                    <div class="flex items-center justify-between gap-2">
-                                      <span class="font-bold text-slate-800 text-sm">${m} ${escapeHtml(year)}</span>
-                                      <span class="px-2.5 py-1 rounded-full text-xs font-bold border ${getStatusBadgeClass(
-                                        cell.status
-                                      )}">
-                                        ${escapeHtml(cell.status)}
-                                      </span>
-                                    </div>
-                                    <p class="text-sm font-extrabold text-zamrud-900">
-                                      ${formatRupiah(cell.amount)}
-                                    </p>
-                                    <p class="text-xs text-slate-600">
-                                      <span class="font-semibold text-slate-700">Catatan:</span>
-                                      ${
-                                        cell.note
-                                          ? escapeHtml(cell.note)
-                                          : '<span class="italic text-slate-400">Tidak ada catatan</span>'
-                                      }
-                                    </p>
+                    ${
+                      !year
+                        ? `<div class="p-6 rounded-2xl bg-krem-50 border border-slate-200 text-center space-y-1">
+                            <p class="text-sm font-bold text-slate-700">Belum Ada Tahun Infaq Terdaftar</p>
+                            <p class="text-xs text-slate-500">Hubungi admin agar tahun pembayaran infaq ditambahkan untuk akun Anda.</p>
+                           </div>`
+                        : `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                            ${MONTHS.map((m) => {
+                              const cell = normalizeInfaqCell(yearPayments[m]);
+                              return `
+                                <div class="p-4 rounded-2xl border border-slate-200/80 bg-krem-50/50 flex flex-col justify-between gap-2">
+                                  <div class="flex items-center justify-between gap-2">
+                                    <span class="font-bold text-slate-800 text-sm">${m} ${escapeHtml(year)}</span>
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-bold border ${getStatusBadgeClass(
+                                      cell.status
+                                    )}">
+                                      ${escapeHtml(cell.status)}
+                                    </span>
                                   </div>
-                                `;
-                              }).join('')}
-                             </div>`
-                      }
-                    </div>
-                  </div>`
+                                  <p class="text-sm font-extrabold text-zamrud-900">
+                                    ${formatRupiah(cell.amount)}
+                                  </p>
+                                  <p class="text-xs text-slate-600">
+                                    <span class="font-semibold text-slate-700">Catatan:</span>
+                                    ${
+                                      cell.note
+                                        ? escapeHtml(cell.note)
+                                        : '<span class="italic text-slate-400">Tidak ada catatan</span>'
+                                    }
+                                  </p>
+                                </div>
+                              `;
+                            }).join('')}
+                           </div>`
+                    }
+                   </div>`
+                : ui.studentPortalTab === 'comments'
+                ? renderCommentsSection({
+                    viewerRole: 'student',
+                    viewerStudentId: student.id,
+                    viewerStudentName: student.name,
+                  })
                 : `<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                     <div class="lg:col-span-6 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card">
                       <h2 class="text-lg font-bold text-slate-800 mb-3">Peringkat Murid</h2>
@@ -4380,29 +4406,13 @@
         renderApp();
       });
 
-      const reqYearSel = document.getElementById('student-req-year-select');
-      const reqMonthSel = document.getElementById('student-req-month-select');
-      const reqAmountInp = document.getElementById('student-req-amount-input');
-      const reqNoteInp = document.getElementById('student-req-note-input');
-
-      reqYearSel?.addEventListener('change', (e) => {
-        ui.studentRequestForm.year = e.target.value;
-      });
-      reqMonthSel?.addEventListener('change', (e) => {
-        ui.studentRequestForm.month = e.target.value;
-      });
-      bindThousandsDotInput(reqAmountInp, (formatted) => {
-        ui.studentRequestForm.amount = formatted;
-      });
-      reqNoteInp?.addEventListener('input', (e) => {
-        ui.studentRequestForm.note = e.target.value;
-      });
-
-      document.getElementById('student-payment-request-form')?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        if (!student) return;
-        await submitStudentPaymentRequest(student);
-      });
+      if (ui.studentPortalTab === 'comments' && student) {
+        attachCommentEvents({
+          viewerRole: 'student',
+          viewerStudentId: student.id,
+          viewerStudentName: student.name,
+        });
+      }
     }
 
     // =========================================================================
