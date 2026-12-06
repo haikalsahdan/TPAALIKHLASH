@@ -365,24 +365,29 @@
       return { status: 'Belum Lunas', amount: 0, note: '' };
     }
 
+    function createStudentMonthMap() {
+      const monthMap = {};
+      MONTHS.forEach((m) => {
+        monthMap[m] = { status: 'Belum Lunas', amount: 0, note: '' };
+      });
+      return monthMap;
+    }
+
     function createEmptyYearMatrix(students) {
       const payments = {};
       students.forEach((st) => {
-        payments[st.id] = {};
-        MONTHS.forEach((m) => {
-          payments[st.id][m] = { status: 'Belum Lunas', amount: 0, note: '' };
-        });
+        payments[st.id] = createStudentMonthMap();
       });
       return { payments };
     }
 
     function createSeedData() {
       const students = [
-        { id: 'mrd-1', name: 'Fauzi', password: 'murid-fauzi-01' },
-        { id: 'mrd-2', name: 'Aisyah', password: 'murid-aisyah-02' },
-        { id: 'mrd-3', name: 'Farhan', password: 'murid-farhan-03' },
-        { id: 'mrd-4', name: 'Nadia', password: 'murid-nadia-04' },
-        { id: 'mrd-5', name: 'Budi', password: 'murid-budi-05' },
+        { id: 'mrd-1', name: 'Fauzi', password: 'murid-fauzi-01', years: ['2025', '2026'] },
+        { id: 'mrd-2', name: 'Aisyah', password: 'murid-aisyah-02', years: ['2025', '2026'] },
+        { id: 'mrd-3', name: 'Farhan', password: 'murid-farhan-03', years: ['2026'] },
+        { id: 'mrd-4', name: 'Nadia', password: 'murid-nadia-04', years: ['2026'] },
+        { id: 'mrd-5', name: 'Budi', password: 'murid-budi-05', years: ['2025', '2026'] },
       ];
 
       const y2026 = createEmptyYearMatrix(students);
@@ -413,7 +418,6 @@
           '2025': y2025,
           '2026': y2026,
         },
-        disabledStudentYears: {},
         scoreLogs: [
           { id: 'scr-1', studentId: 'mrd-1', delta: 15, reason: 'Hafalan surat pendek lancar & tepat waktu', date: '02 Des 2026, 16:30' },
           { id: 'scr-2', studentId: 'mrd-2', delta: 20, reason: 'Murajaah harian terbaik pekan ini', date: '03 Des 2026, 16:45' },
@@ -443,51 +447,64 @@
       const seed = createSeedData();
       if (!raw || typeof raw !== 'object') return seed;
 
-      const students = Array.isArray(raw.students)
-        ? raw.students.map((s, idx) => ({
-            id: typeof s.id === 'string' && s.id ? s.id : `mrd-${idx + 1}`,
-            name: typeof s.name === 'string' && s.name.trim() ? s.name.trim() : `Murid ${idx + 1}`,
-            password: typeof s.password === 'string' && s.password.trim() ? s.password.trim() : `murid-${idx + 1}`,
-          }))
-        : [];
-
       const rawYears = raw.infaqYears && typeof raw.infaqYears === 'object' ? raw.infaqYears : seed.infaqYears;
       const infaqYears = {};
       Object.keys(rawYears).forEach((yr) => {
         if (!/^\d{4}$/.test(yr)) return;
         const yearObj = rawYears[yr] || {};
         const rawPayments = yearObj.payments && typeof yearObj.payments === 'object' ? yearObj.payments : {};
-        const payments = {};
-        students.forEach((st) => {
-          payments[st.id] = {};
-          const stMonths = rawPayments[st.id] && typeof rawPayments[st.id] === 'object' ? rawPayments[st.id] : {};
-          MONTHS.forEach((m) => {
-            payments[st.id][m] = normalizeInfaqCell(stMonths[m]);
-          });
-        });
-        infaqYears[yr] = { payments };
+        infaqYears[yr] = { payments: rawPayments };
       });
 
       if (Object.keys(infaqYears).length === 0) {
-        infaqYears['2026'] = createEmptyYearMatrix(students);
+        infaqYears['2026'] = { payments: {} };
       }
 
-      const rawDisabled =
-        raw.disabledStudentYears && typeof raw.disabledStudentYears === 'object' ? raw.disabledStudentYears : {};
-      const disabledStudentYears = {};
+      const allAvailableYears = Object.keys(infaqYears).sort();
+      const defaultYear = allAvailableYears[allAvailableYears.length - 1] || '2026';
+
+      const students = Array.isArray(raw.students)
+        ? raw.students.map((s, idx) => {
+            const id = typeof s.id === 'string' && s.id ? s.id : `mrd-${idx + 1}`;
+            const rawStudentYears = Array.isArray(s.years)
+              ? s.years.filter((y) => typeof y === 'string' && /^\d{4}$/.test(y))
+              : null;
+
+            let years;
+            if (rawStudentYears !== null) {
+              years = Array.from(new Set(rawStudentYears)).sort();
+            } else {
+              const inferred = allAvailableYears.filter((yr) => {
+                const mObj = infaqYears[yr]?.payments?.[id];
+                return mObj && typeof mObj === 'object';
+              });
+              years = inferred.length > 0 ? inferred.sort() : [defaultYear];
+            }
+
+            return {
+              id,
+              name: typeof s.name === 'string' && s.name.trim() ? s.name.trim() : `Murid ${idx + 1}`,
+              password: typeof s.password === 'string' && s.password.trim() ? s.password.trim() : `murid-${idx + 1}`,
+              years,
+            };
+          })
+        : [];
+
       Object.keys(infaqYears).forEach((yr) => {
-        if (rawDisabled[yr] === true) {
-          disabledStudentYears[yr] = { _all: true };
-        } else if (rawDisabled[yr] && typeof rawDisabled[yr] === 'object') {
-          const entry = {};
-          if (rawDisabled[yr]._all === true) entry._all = true;
-          students.forEach((st) => {
-            if (rawDisabled[yr][st.id] === true) entry[st.id] = true;
+        const rawPayments = infaqYears[yr].payments && typeof infaqYears[yr].payments === 'object'
+          ? infaqYears[yr].payments
+          : {};
+        const normalizedPayments = {};
+        students.forEach((st) => {
+          if (!st.years.includes(yr)) return;
+          const stMonths = rawPayments[st.id] && typeof rawPayments[st.id] === 'object' ? rawPayments[st.id] : {};
+          const monthRow = {};
+          MONTHS.forEach((m) => {
+            monthRow[m] = normalizeInfaqCell(stMonths[m]);
           });
-          if (Object.keys(entry).length > 0) {
-            disabledStudentYears[yr] = entry;
-          }
-        }
+          normalizedPayments[st.id] = monthRow;
+        });
+        infaqYears[yr] = { payments: normalizedPayments };
       });
 
       const scoreLogs = Array.isArray(raw.scoreLogs)
@@ -529,7 +546,6 @@
       return {
         students,
         infaqYears,
-        disabledStudentYears,
         scoreLogs,
         announcementConfig,
         transactions,
@@ -539,8 +555,6 @@
     function buildCloudPayload() {
       return {
         ...db,
-        disabledStudentYears:
-          db.disabledStudentYears && typeof db.disabledStudentYears === 'object' ? db.disabledStudentYears : {},
         transactions: Array.isArray(db.transactions) && db.transactions.length > 0 ? db.transactions : [],
         scoreLogs: Array.isArray(db.scoreLogs) && db.scoreLogs.length > 0 ? db.scoreLogs : [],
       };
@@ -708,6 +722,7 @@
       selectedInfaqYear: Object.keys(db.infaqYears).sort().pop() || '2026',
       infaqSearch: '',
       newYearInput: '',
+      studentYearInputs: {},
 
       selectedScoreStudentId: db.students[0]?.id || '',
       selectedScoreStudentIds: [],
@@ -1116,6 +1131,7 @@
           ui.studentPortalYear = ui.selectedInfaqYear;
           ui.selectedScoreStudentId = db.students[0]?.id || '';
           ui.selectedScoreStudentIds = [];
+          ui.studentYearInputs = {};
           ui.editingStudentId = null;
           ui.studentFormDraft = { name: '', password: '' };
           pushDatabaseToCloud('Seluruh data berhasil direset ke data awal.');
@@ -1128,14 +1144,14 @@
       const stats = getYearInfaqStats(yearToDelete);
       openExtraGuardModal({
         title: `Hapus Seluruh Data Infaq Tahun ${yearToDelete}?`,
-        subtitle: `Tindakan ini akan menghapus seluruh nominal, status pembayaran, dan catatan infaq Januari–Desember pada tahun ${yearToDelete}.`,
+        subtitle: `Tindakan ini akan menghapus seluruh nominal, status pembayaran, dan catatan infaq Januari–Desember pada tahun ${yearToDelete} untuk seluruh murid.`,
         summaryLabel: `Ringkasan Data Infaq Tahun ${yearToDelete} yang Akan Dihapus:`,
         summaryItems: [
           { label: 'Tahun Target', value: `Tahun ${yearToDelete}` },
           { label: 'Total Nominal', value: formatRupiah(stats.totalNominalYear) },
           { label: 'Bulan Lunas', value: `${stats.lunasCount} bulan` },
           { label: 'Sebagian / Belum', value: `${stats.sebagianCount} / ${stats.belumLunasCount}` },
-          { label: 'Murid Tercakup', value: `${db.students.length} murid` },
+          { label: 'Murid Tercakup', value: `${stats.studentCount} murid` },
         ],
         ackText: `Saya memahami bahwa menghapus tahun infaq ${yearToDelete} akan menghilangkan seluruh catatan pembayaran (${formatRupiah(
           stats.totalNominalYear
@@ -1144,9 +1160,9 @@
         okText: `Hapus Tahun ${yearToDelete}`,
         onExecute: () => {
           delete db.infaqYears[yearToDelete];
-          if (db.disabledStudentYears) {
-            delete db.disabledStudentYears[yearToDelete];
-          }
+          db.students.forEach((st) => {
+            st.years = (st.years || []).filter((y) => y !== yearToDelete);
+          });
           const remaining = getSortedYears();
           ui.selectedInfaqYear = remaining[remaining.length - 1];
           pushDatabaseToCloud(`Tahun infaq ${yearToDelete} telah dihapus.`);
@@ -1175,7 +1191,7 @@
     });
 
     // =========================================================================
-    // LOGIKA DATA & PERHITUNGAN
+    // LOGIKA DATA, MANAJEMEN TAHUN PER MURID & PERHITUNGAN
     // =========================================================================
     function getSortedYears() {
       const years = Object.keys(db.infaqYears || {})
@@ -1188,55 +1204,83 @@
       return years;
     }
 
+    function getStudentYears(studentId) {
+      const st = db.students.find((s) => s.id === studentId);
+      if (!st) return [];
+      const list = Array.isArray(st.years)
+        ? Array.from(new Set(st.years.filter((y) => typeof y === 'string' && /^\d{4}$/.test(y)))).sort()
+        : [];
+      return list;
+    }
+
+    function studentHasYear(studentId, year) {
+      return getStudentYears(studentId).includes(year);
+    }
+
+    function ensureStudentYearEntry(studentId, year) {
+      if (!/^\d{4}$/.test(year)) return;
+      const st = db.students.find((s) => s.id === studentId);
+      if (!st) return;
+
+      if (!Array.isArray(st.years)) st.years = [];
+      if (!st.years.includes(year)) {
+        st.years.push(year);
+        st.years.sort();
+      }
+
+      if (!db.infaqYears[year]) {
+        db.infaqYears[year] = { payments: {} };
+      }
+      if (!db.infaqYears[year].payments || typeof db.infaqYears[year].payments !== 'object') {
+        db.infaqYears[year].payments = {};
+      }
+      if (!db.infaqYears[year].payments[studentId] || typeof db.infaqYears[year].payments[studentId] !== 'object') {
+        db.infaqYears[year].payments[studentId] = createStudentMonthMap();
+      } else {
+        MONTHS.forEach((m) => {
+          db.infaqYears[year].payments[studentId][m] = normalizeInfaqCell(
+            db.infaqYears[year].payments[studentId][m]
+          );
+        });
+      }
+    }
+
+    function removeStudentYearEntry(studentId, year) {
+      const st = db.students.find((s) => s.id === studentId);
+      if (!st) return;
+      st.years = (st.years || []).filter((y) => y !== year);
+      if (db.infaqYears[year]?.payments) {
+        delete db.infaqYears[year].payments[studentId];
+      }
+    }
+
     function ensureYearStructure(year) {
       if (!/^\d{4}$/.test(year)) return;
       if (!db.infaqYears[year]) {
-        db.infaqYears[year] = createEmptyYearMatrix(db.students);
+        db.infaqYears[year] = { payments: {} };
       }
       if (!db.infaqYears[year].payments || typeof db.infaqYears[year].payments !== 'object') {
         db.infaqYears[year].payments = {};
       }
       db.students.forEach((st) => {
-        if (!db.infaqYears[year].payments[st.id] || typeof db.infaqYears[year].payments[st.id] !== 'object') {
-          db.infaqYears[year].payments[st.id] = {};
+        if (!studentHasYear(st.id, year)) {
+          if (db.infaqYears[year].payments[st.id]) {
+            delete db.infaqYears[year].payments[st.id];
+          }
+          return;
         }
-        MONTHS.forEach((m) => {
-          db.infaqYears[year].payments[st.id][m] = normalizeInfaqCell(db.infaqYears[year].payments[st.id][m]);
-        });
+        if (!db.infaqYears[year].payments[st.id] || typeof db.infaqYears[year].payments[st.id] !== 'object') {
+          db.infaqYears[year].payments[st.id] = createStudentMonthMap();
+        } else {
+          MONTHS.forEach((m) => {
+            db.infaqYears[year].payments[st.id][m] = normalizeInfaqCell(db.infaqYears[year].payments[st.id][m]);
+          });
+        }
       });
     }
 
     function syncAllYearsWithStudents() {
       getSortedYears().forEach((yr) => ensureYearStructure(yr));
-    }
-
-    function isYearDisabledForStudents(year) {
-      const yrEntry = db.disabledStudentYears?.[year];
-      if (!yrEntry) return false;
-      if (yrEntry === true || yrEntry._all === true) return true;
-      return db.students.length > 0 && db.students.every((st) => yrEntry[st.id] === true);
-    }
-
-    function isYearDisabledForStudent(year, studentId) {
-      const yrEntry = db.disabledStudentYears?.[year];
-      if (!yrEntry) return false;
-      if (yrEntry === true || yrEntry._all === true) return true;
-      return Boolean(yrEntry[studentId]);
-    }
-
-    function getVisibleYearsForStudent(studentId) {
-      return getSortedYears().filter((yr) => !isYearDisabledForStudent(yr, studentId));
-    }
-
-    function setYearDisabledForAllStudents(year, disabled) {
-      if (!db.disabledStudentYears || typeof db.disabledStudentYears !== 'object') {
-        db.disabledStudentYears = {};
-      }
-      if (disabled) {
-        db.disabledStudentYears[year] = { _all: true };
-      } else {
-        delete db.disabledStudentYears[year];
-      }
     }
 
     function getDuplicatePasswordMap() {
@@ -1289,6 +1333,7 @@
         ensureYearStructure(yr);
         const payments = db.infaqYears[yr].payments || {};
         db.students.forEach((st) => {
+          if (!studentHasYear(st.id, yr)) return;
           MONTHS.forEach((m) => {
             const cell = normalizeInfaqCell(payments[st.id]?.[m]);
             totalAllYears += cell.amount;
@@ -1316,6 +1361,9 @@
     }
 
     function getStudentYearInfaqSummary(year, studentId) {
+      if (!studentHasYear(studentId, year)) {
+        return { totalAmount: 0, lunasCount: 0, sebagianCount: 0, belumLunasCount: 0 };
+      }
       ensureYearStructure(year);
       const rowPayments = db.infaqYears[year].payments[studentId] || {};
       let totalAmount = 0;
@@ -1346,8 +1394,11 @@
       let sebagianCount = 0;
       let belumLunasCount = 0;
       let totalNominalYear = 0;
+      let studentCount = 0;
 
       db.students.forEach((st) => {
+        if (!studentHasYear(st.id, year)) return;
+        studentCount++;
         MONTHS.forEach((m) => {
           const cell = normalizeInfaqCell(payments[st.id]?.[m]);
           totalNominalYear += cell.amount;
@@ -1362,6 +1413,7 @@
         sebagianCount,
         belumLunasCount,
         totalNominalYear,
+        studentCount,
       };
     }
 
@@ -1655,8 +1707,8 @@
           session.impersonatingAdmin = false;
           ui.loginPasswordInput = '';
           ui.loginError = '';
-          const visibleYears = getVisibleYearsForStudent(matchedStudent.id);
-          ui.studentPortalYear = visibleYears[visibleYears.length - 1] || '';
+          const stYears = getStudentYears(matchedStudent.id);
+          ui.studentPortalYear = stYears[stYears.length - 1] || '';
           ui.studentPortalTab = 'infaq';
           showToast(`Selamat datang, ${matchedStudent.name}!`, 'success');
           renderApp();
@@ -2064,15 +2116,17 @@
             okText: 'Ya, Tambah Murid',
             onConfirm: () => {
               const newId = 'mrd-' + Date.now();
+              const defaultYear = getSortedYears().pop() || '2026';
               db.students.push({
                 id: newId,
                 name,
                 password,
+                years: [defaultYear],
               });
+              ensureStudentYearEntry(newId, defaultYear);
               if (!ui.selectedScoreStudentId) {
                 ui.selectedScoreStudentId = newId;
               }
-              syncAllYearsWithStudents();
               ui.studentFormDraft = { name: '', password: '' };
               pushDatabaseToCloud(`Murid "${name}" berhasil ditambahkan.`);
             },
@@ -2107,12 +2161,10 @@
               db.students = db.students.filter((s) => s.id !== id);
               db.scoreLogs = db.scoreLogs.filter((l) => l.studentId !== id);
               ui.selectedScoreStudentIds = (ui.selectedScoreStudentIds || []).filter((sid) => sid !== id);
+              delete ui.studentYearInputs[id];
               getSortedYears().forEach((yr) => {
                 if (db.infaqYears[yr]?.payments) {
                   delete db.infaqYears[yr].payments[id];
-                }
-                if (db.disabledStudentYears?.[yr]?.[id]) {
-                  delete db.disabledStudentYears[yr][id];
                 }
               });
               if (ui.editingStudentId === id) {
@@ -2137,8 +2189,8 @@
           session.role = 'student';
           session.studentId = st.id;
           session.impersonatingAdmin = true;
-          const visibleYears = getVisibleYearsForStudent(st.id);
-          ui.studentPortalYear = visibleYears[visibleYears.length - 1] || '';
+          const stYears = getStudentYears(st.id);
+          ui.studentPortalYear = stYears[stYears.length - 1] || '';
           ui.studentPortalTab = 'infaq';
           showToast(`Masuk ke portal murid: ${st.name}`, 'info');
           renderApp();
@@ -2147,7 +2199,7 @@
     }
 
     // -----------------------------------------------------------------------
-    // TAB 2: PEMBAYARAN INFAQ BULANAN PER TAHUN (JANUARI–DESEMBER) + REKAP MURID & TAHUN
+    // TAB 2: PEMBAYARAN INFAQ BULANAN PER TAHUN + TAMBAH/HAPUS TAHUN PER MURID
     // -----------------------------------------------------------------------
     function renderAdminInfaqTab() {
       const years = getSortedYears();
@@ -2157,7 +2209,6 @@
       const activeYear = ui.selectedInfaqYear;
       ensureYearStructure(activeYear);
 
-      const isYearDisabled = isYearDisabledForStudents(activeYear);
       const yearStats = getYearInfaqStats(activeYear);
       const query = (ui.infaqSearch || '').trim().toLowerCase();
       const filteredStudents = db.students.filter((st) => !query || st.name.toLowerCase().includes(query));
@@ -2166,22 +2217,9 @@
         <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card space-y-5">
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
-              <div class="flex items-center gap-2 flex-wrap">
-                <h2 class="text-lg font-bold text-slate-800">Kelola Pembayaran Infaq Bulanan (Januari–Desember)</h2>
-                ${
-                  isYearDisabled
-                    ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-800 border border-rose-200">
-                        Tahun ${escapeHtml(activeYear)} Disembunyikan di Murid
-                       </span>`
-                    : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                        Tahun ${escapeHtml(activeYear)} Tampil di Murid
-                       </span>`
-                }
-              </div>
+              <h2 class="text-lg font-bold text-slate-800">Kelola Pembayaran Infaq Bulanan (Januari–Desember)</h2>
               <p class="text-xs text-slate-500 mt-0.5">
-                Isi nominal (Rp), status, dan catatan tiap bulan. Rekap otomatis dihitung per murid dan total tahun ${escapeHtml(
-                  activeYear
-                )}.
+                Atur tahun per murid secara langsung (misal Budi punya 2026 &amp; 2027, Tono hanya 2027) serta isi nominal, status, dan catatan.
               </p>
             </div>
 
@@ -2192,30 +2230,9 @@
                 class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-zamrud-500"
               >
                 ${years
-                  .map(
-                    (yr) =>
-                      `<option value="${yr}" ${yr === activeYear ? 'selected' : ''}>${yr}${
-                        isYearDisabledForStudents(yr) ? ' (Tersembunyi di Murid)' : ''
-                      }</option>`
-                  )
+                  .map((yr) => `<option value="${yr}" ${yr === activeYear ? 'selected' : ''}>${yr}</option>`)
                   .join('')}
               </select>
-
-              <button
-                id="toggle-disable-year-student-btn"
-                type="button"
-                class="px-3 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                  isYearDisabled
-                    ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
-                    : 'bg-emas-50 hover:bg-emas-100 text-emas-800 border-emas-300'
-                }"
-              >
-                ${
-                  isYearDisabled
-                    ? `Tampilkan Tahun ${escapeHtml(activeYear)} di Murid`
-                    : `Sembunyikan Tahun ${escapeHtml(activeYear)} di Murid`
-                }
-              </button>
 
               <button
                 id="delete-year-btn"
@@ -2292,10 +2309,12 @@
           </div>
 
           <div class="overflow-x-auto custom-scrollbar border border-slate-200 rounded-2xl">
-            <table class="w-full text-left border-collapse min-w-[1420px]">
+            <table class="w-full text-left border-collapse min-w-[1480px]">
               <thead>
                 <tr class="bg-zamrud-900 text-white text-xs uppercase tracking-wider">
-                  <th class="py-3.5 px-4 sticky left-0 bg-zamrud-900 z-10 border-r border-zamrud-800">Nama Murid</th>
+                  <th class="py-3.5 px-4 min-w-[235px] sticky left-0 bg-zamrud-900 z-10 border-r border-zamrud-800">
+                    Nama Murid &amp; Tahun
+                  </th>
                   ${MONTHS.map(
                     (m) => `<th class="py-3.5 px-3 min-w-[175px] border-r border-zamrud-800/60">${m}</th>`
                   ).join('')}
@@ -2310,59 +2329,141 @@
                       }" class="py-8 text-center text-slate-500 text-sm">Belum ada murid / tidak ada yang cocok.</td></tr>`
                     : filteredStudents
                         .map((st) => {
-                          const rowPayments = db.infaqYears[activeYear].payments[st.id] || {};
-                          const stSummary = getStudentYearInfaqSummary(activeYear, st.id);
+                          const stYears = getStudentYears(st.id);
+                          const hasActiveYear = stYears.includes(activeYear);
+                          const rowPayments = hasActiveYear ? db.infaqYears[activeYear].payments[st.id] || {} : {};
+                          const stSummary = hasActiveYear
+                            ? getStudentYearInfaqSummary(activeYear, st.id)
+                            : { totalAmount: 0, lunasCount: 0, sebagianCount: 0 };
+                          const draftYearVal = ui.studentYearInputs[st.id] || '';
+
                           return `
                           <tr class="hover:bg-krem-50/60">
-                            <td class="py-3 px-4 font-bold text-slate-800 bg-white sticky left-0 z-10 border-r border-slate-200">
-                              ${escapeHtml(st.name)}
+                            <td class="py-3 px-3.5 bg-white sticky left-0 z-10 border-r border-slate-200 align-top space-y-2">
+                              <div class="flex items-center justify-between gap-2">
+                                <span class="font-bold text-slate-800 text-sm">${escapeHtml(st.name)}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                  hasActiveYear
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : 'bg-slate-100 text-slate-500'
+                                }">
+                                  ${hasActiveYear ? `Ada ${escapeHtml(activeYear)}` : `Tanpa ${escapeHtml(activeYear)}`}
+                                </span>
+                              </div>
+
+                              <div class="flex flex-wrap items-center gap-1">
+                                ${
+                                  stYears.length === 0
+                                    ? `<span class="text-[11px] italic text-slate-400">Belum ada tahun</span>`
+                                    : stYears
+                                        .map(
+                                          (yr) => `
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold border ${
+                                          yr === activeYear
+                                            ? 'bg-zamrud-100 text-zamrud-900 border-zamrud-300'
+                                            : 'bg-krem-100 text-slate-700 border-slate-200'
+                                        }">
+                                          <span>${escapeHtml(yr)}</span>
+                                          <button
+                                            type="button"
+                                            data-remove-student-year-st="${st.id}"
+                                            data-remove-student-year="${yr}"
+                                            title="Hapus tahun ${escapeHtml(yr)} dari ${escapeHtml(st.name)}"
+                                            class="text-rose-600 hover:text-rose-800 font-extrabold leading-none cursor-pointer"
+                                          >
+                                            &times;
+                                          </button>
+                                        </span>
+                                      `
+                                        )
+                                        .join('')
+                                }
+                              </div>
+
+                              <div class="flex items-center gap-1 pt-0.5">
+                                <input
+                                  type="text"
+                                  inputmode="numeric"
+                                  maxlength="4"
+                                  value="${escapeHtml(draftYearVal)}"
+                                  placeholder="Thn (2027)"
+                                  data-student-year-input="${st.id}"
+                                  class="student-year-input w-24 px-2 py-1 rounded-lg border border-slate-300 text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                                />
+                                <button
+                                  type="button"
+                                  data-add-student-year="${st.id}"
+                                  class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-zamrud-700 hover:bg-zamrud-800 text-white transition cursor-pointer"
+                                >
+                                  + Thn
+                                </button>
+                              </div>
                             </td>
-                            ${MONTHS.map((m) => {
-                              const cell = normalizeInfaqCell(rowPayments[m]);
-                              return `
-                                <td class="p-2.5 border-r border-slate-100 align-top space-y-1.5">
-                                  <select
-                                    data-infaq-status-st="${st.id}"
-                                    data-infaq-status-month="${m}"
-                                    class="infaq-status-select w-full px-2 py-1.5 rounded-lg border text-xs font-bold cursor-pointer focus:outline-none focus:ring-2 focus:ring-zamrud-500 ${getStatusBadgeClass(
-                                      cell.status
-                                    )}"
-                                  >
-                                    ${INFAQ_STATUSES.map(
-                                      (opt) => `<option value="${opt}" ${cell.status === opt ? 'selected' : ''}>${opt}</option>`
-                                    ).join('')}
-                                  </select>
-                                  <div class="relative">
-                                    <span class="absolute left-2.5 top-1.5 text-[11px] font-bold text-slate-500">Rp</span>
-                                    <input
-                                      type="text"
-                                      inputmode="numeric"
-                                      value="${escapeHtml(formatThousandsDot(cell.amount))}"
-                                      placeholder="0"
-                                      data-infaq-amount-st="${st.id}"
-                                      data-infaq-amount-month="${m}"
-                                      class="infaq-amount-input w-full pl-7 pr-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zamrud-500"
-                                    />
-                                  </div>
-                                  <input
-                                    type="text"
-                                    value="${escapeHtml(cell.note)}"
-                                    placeholder="Catatan pembayaran..."
-                                    data-infaq-note-st="${st.id}"
-                                    data-infaq-note-month="${m}"
-                                    class="infaq-note-input w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zamrud-500"
-                                  />
-                                </td>
-                              `;
-                            }).join('')}
+                            ${
+                              !hasActiveYear
+                                ? `<td colspan="${MONTHS.length}" class="p-4 text-center text-slate-400 italic bg-krem-50/40">
+                                    Murid "${escapeHtml(st.name)}" tidak terdaftar pada tahun ${escapeHtml(
+                                      activeYear
+                                    )}. Tambahkan tahun ${escapeHtml(activeYear)} pada kolom kiri untuk mengisi infaq.
+                                   </td>`
+                                : MONTHS.map((m) => {
+                                    const cell = normalizeInfaqCell(rowPayments[m]);
+                                    return `
+                                      <td class="p-2.5 border-r border-slate-100 align-top space-y-1.5">
+                                        <select
+                                          data-infaq-status-st="${st.id}"
+                                          data-infaq-status-month="${m}"
+                                          class="infaq-status-select w-full px-2 py-1.5 rounded-lg border text-xs font-bold cursor-pointer focus:outline-none focus:ring-2 focus:ring-zamrud-500 ${getStatusBadgeClass(
+                                            cell.status
+                                          )}"
+                                        >
+                                          ${INFAQ_STATUSES.map(
+                                            (opt) =>
+                                              `<option value="${opt}" ${
+                                                cell.status === opt ? 'selected' : ''
+                                              }>${opt}</option>`
+                                          ).join('')}
+                                        </select>
+                                        <div class="relative">
+                                          <span class="absolute left-2.5 top-1.5 text-[11px] font-bold text-slate-500">Rp</span>
+                                          <input
+                                            type="text"
+                                            inputmode="numeric"
+                                            value="${escapeHtml(formatThousandsDot(cell.amount))}"
+                                            placeholder="0"
+                                            data-infaq-amount-st="${st.id}"
+                                            data-infaq-amount-month="${m}"
+                                            class="infaq-amount-input w-full pl-7 pr-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                                          />
+                                        </div>
+                                        <input
+                                          type="text"
+                                          value="${escapeHtml(cell.note)}"
+                                          placeholder="Catatan pembayaran..."
+                                          data-infaq-note-st="${st.id}"
+                                          data-infaq-note-month="${m}"
+                                          class="infaq-note-input w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                                        />
+                                      </td>
+                                    `;
+                                  }).join('')
+                            }
                             <td class="p-3 bg-zamrud-50/40 align-middle">
-                              <p class="text-[11px] font-semibold text-slate-500">Total Tahun ${escapeHtml(activeYear)}</p>
-                              <p class="text-sm font-extrabold text-zamrud-900 mt-0.5">
-                                ${formatRupiah(stSummary.totalAmount)}
-                              </p>
-                              <p class="text-[11px] text-slate-600 mt-1">
-                                ${stSummary.lunasCount}/12 bln lunas &bull; ${stSummary.sebagianCount} sebagian
-                              </p>
+                              ${
+                                !hasActiveYear
+                                  ? `<p class="text-[11px] text-slate-400 italic">Tidak ada data ${escapeHtml(
+                                      activeYear
+                                    )}</p>`
+                                  : `<p class="text-[11px] font-semibold text-slate-500">Total Tahun ${escapeHtml(
+                                      activeYear
+                                    )}</p>
+                                     <p class="text-sm font-extrabold text-zamrud-900 mt-0.5">
+                                      ${formatRupiah(stSummary.totalAmount)}
+                                     </p>
+                                     <p class="text-[11px] text-slate-600 mt-1">
+                                      ${stSummary.lunasCount}/12 bln lunas &bull; ${stSummary.sebagianCount} sebagian
+                                     </p>`
+                              }
                             </td>
                           </tr>
                         `;
@@ -2376,7 +2477,7 @@
                     TOTAL TAHUN ${escapeHtml(activeYear)}
                   </td>
                   <td colspan="${MONTHS.length}" class="py-3.5 px-4 text-slate-600 font-semibold">
-                    Akumulasi seluruh murid pada tahun ${escapeHtml(activeYear)}
+                    Akumulasi ${yearStats.studentCount} murid pada tahun ${escapeHtml(activeYear)}
                   </td>
                   <td class="py-3.5 px-4 bg-zamrud-100/80 text-zamrud-950 text-sm">
                     ${formatRupiah(yearStats.totalNominalYear)}
@@ -2397,29 +2498,6 @@
         renderApp();
       });
 
-      document.getElementById('toggle-disable-year-student-btn')?.addEventListener('click', () => {
-        const currentlyDisabled = isYearDisabledForStudents(activeYear);
-        const nextDisabled = !currentlyDisabled;
-
-        openConfirmModal({
-          title: nextDisabled
-            ? `Nonaktifkan & Sembunyikan Tahun ${activeYear} pada Murid?`
-            : `Tampilkan Kembali Tahun ${activeYear} pada Murid?`,
-          message: nextDisabled
-            ? `Tahun ${activeYear} akan dinonaktifkan dan disembunyikan dari pilihan tahun serta tampilan Portal Murid.`
-            : `Tahun ${activeYear} akan kembali aktif dan tampil pada Portal Murid.`,
-          okText: nextDisabled ? `Ya, Sembunyikan ${activeYear}` : `Ya, Tampilkan ${activeYear}`,
-          onConfirm: () => {
-            setYearDisabledForAllStudents(activeYear, nextDisabled);
-            pushDatabaseToCloud(
-              nextDisabled
-                ? `Tahun ${activeYear} dinonaktifkan dan disembunyikan dari murid.`
-                : `Tahun ${activeYear} ditampilkan kembali untuk murid.`
-            );
-          },
-        });
-      });
-
       const newYearInp = document.getElementById('new-year-input');
       bindWholeNumberInput(newYearInp);
       newYearInp?.addEventListener('input', (e) => {
@@ -2434,10 +2512,12 @@
         }
         openConfirmModal({
           title: `Peringatan Tambah Tahun Infaq ${yr}`,
-          message: `Tahun infaq ${yr} akan ditambahkan ke tabel pembayaran bulanan murid. Lanjutkan?`,
+          message: `Tahun infaq ${yr} akan ditambahkan ke daftar tahun sistem. Anda dapat menambahkan tahun ${yr} ke murid tertentu pada tabel. Lanjutkan?`,
           okText: 'Ya, Tambah Tahun',
           onConfirm: () => {
-            ensureYearStructure(yr);
+            if (!db.infaqYears[yr]) {
+              db.infaqYears[yr] = { payments: {} };
+            }
             ui.selectedInfaqYear = yr;
             ui.newYearInput = '';
             pushDatabaseToCloud(`Tahun infaq ${yr} ditambahkan.`);
@@ -2454,6 +2534,64 @@
         openDeleteYearGuardModal(activeYear);
       });
 
+      document.querySelectorAll('.student-year-input').forEach((inp) => {
+        bindWholeNumberInput(inp);
+        inp.addEventListener('input', (e) => {
+          const stId = inp.getAttribute('data-student-year-input');
+          if (stId) ui.studentYearInputs[stId] = e.target.value;
+        });
+      });
+
+      document.querySelectorAll('[data-add-student-year]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const stId = btn.getAttribute('data-add-student-year');
+          const st = db.students.find((s) => s.id === stId);
+          if (!st) return;
+
+          const inputEl = document.querySelector(`[data-student-year-input="${stId}"]`);
+          const yr = (inputEl ? inputEl.value : ui.studentYearInputs[stId] || '').trim();
+          if (!/^\d{4}$/.test(yr)) {
+            showToast('Masukkan tahun 4 digit yang valid (contoh: 2027).', 'warning');
+            return;
+          }
+          if (studentHasYear(stId, yr)) {
+            showToast(`${st.name} sudah memiliki tahun ${yr}.`, 'info');
+            return;
+          }
+
+          openConfirmModal({
+            title: `Tambah Tahun ${yr} untuk ${st.name}`,
+            message: `Tambahkan tahun infaq ${yr} ke akun murid "${st.name}"?`,
+            okText: `Ya, Tambah ${yr}`,
+            onConfirm: () => {
+              ensureStudentYearEntry(stId, yr);
+              ui.studentYearInputs[stId] = '';
+              ui.selectedInfaqYear = yr;
+              pushDatabaseToCloud(`Tahun ${yr} ditambahkan untuk ${st.name}.`);
+            },
+          });
+        });
+      });
+
+      document.querySelectorAll('[data-remove-student-year]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const stId = btn.getAttribute('data-remove-student-year-st');
+          const yr = btn.getAttribute('data-remove-student-year');
+          const st = db.students.find((s) => s.id === stId);
+          if (!st || !yr) return;
+
+          openConfirmModal({
+            title: `Hapus Tahun ${yr} dari ${st.name}`,
+            message: `Hapus tahun ${yr} beserta data infaq tahun ${yr} milik "${st.name}"? Tahun lain milik ${st.name} tetap dipertahankan.`,
+            okText: `Ya, Hapus ${yr}`,
+            onConfirm: () => {
+              removeStudentYearEntry(stId, yr);
+              pushDatabaseToCloud(`Tahun ${yr} dihapus dari ${st.name}.`);
+            },
+          });
+        });
+      });
+
       document.getElementById('infaq-search-input')?.addEventListener('input', (e) => {
         ui.infaqSearch = e.target.value;
         document.getElementById('admin-tab-content').innerHTML = renderAdminInfaqTab();
@@ -2465,7 +2603,7 @@
           const stId = sel.getAttribute('data-infaq-status-st');
           const month = sel.getAttribute('data-infaq-status-month');
           const nextStatus = INFAQ_STATUSES.includes(sel.value) ? sel.value : 'Belum Lunas';
-          ensureYearStructure(activeYear);
+          ensureStudentYearEntry(stId, activeYear);
           const prevCell = normalizeInfaqCell(db.infaqYears[activeYear].payments[stId][month]);
           if (prevCell.status === nextStatus) return;
 
@@ -2494,7 +2632,7 @@
           const parsed = parseWholeNumberInput(inp.value);
           const nextAmount = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
 
-          ensureYearStructure(activeYear);
+          ensureStudentYearEntry(stId, activeYear);
           const prevCell = normalizeInfaqCell(db.infaqYears[activeYear].payments[stId][month]);
           if (prevCell.amount === nextAmount) {
             inp.value = formatThousandsDot(nextAmount);
@@ -2525,7 +2663,7 @@
           const stId = inp.getAttribute('data-infaq-note-st');
           const month = inp.getAttribute('data-infaq-note-month');
           const nextNote = inp.value.trim();
-          ensureYearStructure(activeYear);
+          ensureStudentYearEntry(stId, activeYear);
           const prevCell = normalizeInfaqCell(db.infaqYears[activeYear].payments[stId][month]);
           if (prevCell.note === nextNote) return;
 
@@ -3497,7 +3635,7 @@
     }
 
     // =========================================================================
-    // PORTAL MURID (PER TAHUN SAJA, TAHUN NONAKTIF DISEMBUNYIKAN)
+    // PORTAL MURID (MENAMPILKAN TAHUN YANG DIMILIKI MURID SAJA)
     // =========================================================================
     function renderStudentPortal() {
       const student = db.students.find((s) => s.id === session.studentId);
@@ -3508,17 +3646,17 @@
         return renderLoginScreen();
       }
 
-      const visibleYears = getVisibleYearsForStudent(student.id);
-      const hasVisibleYear = visibleYears.length > 0;
-      if (hasVisibleYear && !visibleYears.includes(ui.studentPortalYear)) {
-        ui.studentPortalYear = visibleYears[visibleYears.length - 1];
-      } else if (!hasVisibleYear) {
+      const studentYears = getStudentYears(student.id);
+      const hasStudentYear = studentYears.length > 0;
+      if (hasStudentYear && !studentYears.includes(ui.studentPortalYear)) {
+        ui.studentPortalYear = studentYears[studentYears.length - 1];
+      } else if (!hasStudentYear) {
         ui.studentPortalYear = '';
       }
 
       const year = ui.studentPortalYear;
       if (year) {
-        ensureYearStructure(year);
+        ensureStudentYearEntry(student.id, year);
       }
 
       const yearPayments = year ? db.infaqYears[year].payments[student.id] || {} : {};
@@ -3604,7 +3742,7 @@
                 ${
                   !year
                     ? `<p class="text-lg font-extrabold text-slate-600 mt-1">-</p>
-                       <p class="text-xs text-slate-500 mt-1">Belum ada tahun aktif</p>`
+                       <p class="text-xs text-slate-500 mt-1">Belum ada tahun terdaftar</p>`
                     : `<p class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">
                         ${formatRupiah(stYearSummary.totalAmount)}
                        </p>
@@ -3671,18 +3809,18 @@
                                   stYearSummary.totalAmount
                                 )}</strong> (${stYearSummary.lunasCount}/12 bulan lunas).
                                </p>`
-                            : `<p class="text-xs text-slate-500">Belum ada tahun infaq yang ditampilkan untuk murid.</p>`
+                            : `<p class="text-xs text-slate-500">Belum ada tahun infaq yang terdaftar untuk akun murid ini.</p>`
                         }
                       </div>
                       ${
-                        hasVisibleYear
+                        hasStudentYear
                           ? `<div class="flex items-center gap-2">
                               <label for="student-year-select" class="text-xs font-bold text-slate-600">Pilih Tahun:</label>
                               <select
                                 id="student-year-select"
                                 class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-zamrud-500"
                               >
-                                ${visibleYears
+                                ${studentYears
                                   .map((yr) => `<option value="${yr}" ${yr === year ? 'selected' : ''}>${yr}</option>`)
                                   .join('')}
                               </select>
@@ -3694,8 +3832,8 @@
                     ${
                       !year
                         ? `<div class="p-6 rounded-2xl bg-krem-50 border border-slate-200 text-center space-y-1">
-                            <p class="text-sm font-bold text-slate-700">Belum Ada Tahun Infaq Aktif</p>
-                            <p class="text-xs text-slate-500">Silakan hubungi admin apabila memerlukan informasi rincian infaq tahun tertentu.</p>
+                            <p class="text-sm font-bold text-slate-700">Belum Ada Tahun Infaq Terdaftar</p>
+                            <p class="text-xs text-slate-500">Hubungi admin agar tahun pembayaran infaq ditambahkan untuk akun Anda.</p>
                            </div>`
                         : `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                             ${MONTHS.map((m) => {
