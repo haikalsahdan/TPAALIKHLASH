@@ -331,7 +331,7 @@
     };
 
     const ADMIN_GOOGLE_UID = "WUW6t54EO3Qrjn8lI1td2cdNwJa2";
-    const STORAGE_KEY = 'tpa_al_ikhlash_v4_db';
+    const STORAGE_KEY = 'tpa_al_ikhlash_v5_db';
     const DB_URL = firebaseConfig.databaseURL.replace(/\/$/, '') + '/portal.json';
     const IS_FIREBASE_READY = Boolean(firebaseConfig.apiKey && firebaseConfig.databaseURL);
 
@@ -371,7 +371,7 @@
       return { payments };
     }
 
-    function createSeedData() {
+    function createSeedData(forceReset = false) {
       const groups = [
         { id: 'grp-iqra', name: 'Iqra Dasar' },
         { id: 'grp-quran', name: 'Al-Qur’an & Tahfidz' },
@@ -408,6 +408,10 @@
       });
 
       return {
+        meta: {
+          seeded: true,
+          resetCount: forceReset ? 1 : 0,
+        },
         groups,
         students,
         infaqYears: {
@@ -439,11 +443,44 @@
       };
     }
 
-    function normalizeDatabase(raw) {
-      const seed = createSeedData();
-      if (!raw || typeof raw !== 'object') return seed;
+    function createBlankDatabase() {
+      return {
+        meta: {
+          seeded: true,
+        },
+        groups: [],
+        students: [],
+        infaqYears: {
+          '2026': { payments: {} },
+        },
+        scoreLogs: [],
+        announcementConfig: {
+          mainTitle: 'Pengumuman',
+          mainText: '',
+          studentAnnouncement: '',
+          displayMode: 'marquee',
+          speedSeconds: 22,
+        },
+        transactions: [],
+      };
+    }
 
-      const rawGroups = Array.isArray(raw.groups) ? raw.groups : seed.groups;
+    // Normalisasi data tanpa mengganti array/node kosong dengan seed jika sudah pernah di-seed
+    function normalizeDatabase(raw) {
+      if (!raw || typeof raw !== 'object') {
+        return createSeedData(false);
+      }
+
+      const wasSeeded = Boolean(raw.meta && raw.meta.seeded === true);
+
+      const rawGroups = Array.isArray(raw.groups)
+        ? raw.groups
+        : raw.groups && typeof raw.groups === 'object'
+        ? Object.values(raw.groups)
+        : wasSeeded
+        ? []
+        : createSeedData(false).groups;
+
       const groupMap = new Map();
       const groups = [];
       rawGroups.forEach((g, idx) => {
@@ -456,7 +493,13 @@
         }
       });
 
-      const rawYears = raw.infaqYears && typeof raw.infaqYears === 'object' ? raw.infaqYears : seed.infaqYears;
+      const rawYears =
+        raw.infaqYears && typeof raw.infaqYears === 'object'
+          ? raw.infaqYears
+          : wasSeeded
+          ? { '2026': { payments: {} } }
+          : createSeedData(false).infaqYears;
+
       const infaqYears = {};
       Object.keys(rawYears).forEach((yr) => {
         if (!/^\d{4}$/.test(yr)) return;
@@ -472,38 +515,44 @@
       const allAvailableYears = Object.keys(infaqYears).sort();
       const defaultYear = allAvailableYears[allAvailableYears.length - 1] || '2026';
 
-      const students = Array.isArray(raw.students)
-        ? raw.students.map((s, idx) => {
-            const id = typeof s.id === 'string' && s.id ? s.id : `mrd-${idx + 1}`;
-            const rawStudentYears = Array.isArray(s.years)
-              ? s.years.filter((y) => typeof y === 'string' && /^\d{4}$/.test(y))
-              : null;
+      const rawStudents = Array.isArray(raw.students)
+        ? raw.students
+        : raw.students && typeof raw.students === 'object'
+        ? Object.values(raw.students)
+        : wasSeeded
+        ? []
+        : createSeedData(false).students;
 
-            let years;
-            if (rawStudentYears !== null) {
-              years = Array.from(new Set(rawStudentYears)).sort();
-            } else {
-              const inferred = allAvailableYears.filter((yr) => {
-                const mObj = infaqYears[yr]?.payments?.[id];
-                return mObj && typeof mObj === 'object';
-              });
-              years = inferred.length > 0 ? inferred.sort() : [defaultYear];
-            }
+      const students = rawStudents.map((s, idx) => {
+        const id = typeof s.id === 'string' && s.id ? s.id : `mrd-${idx + 1}`;
+        const rawStudentYears = Array.isArray(s.years)
+          ? s.years.filter((y) => typeof y === 'string' && /^\d{4}$/.test(y))
+          : null;
 
-            const rawGroupId = typeof s.groupId === 'string' ? s.groupId.trim() : '';
-            const groupId = rawGroupId && groupMap.has(rawGroupId) ? rawGroupId : '';
-            const scoreVisible = typeof s.scoreVisible === 'boolean' ? s.scoreVisible : true;
+        let years;
+        if (rawStudentYears !== null) {
+          years = Array.from(new Set(rawStudentYears)).sort();
+        } else {
+          const inferred = allAvailableYears.filter((yr) => {
+            const mObj = infaqYears[yr]?.payments?.[id];
+            return mObj && typeof mObj === 'object';
+          });
+          years = inferred.length > 0 ? inferred.sort() : [defaultYear];
+        }
 
-            return {
-              id,
-              name: typeof s.name === 'string' && s.name.trim() ? s.name.trim() : `Murid ${idx + 1}`,
-              password: typeof s.password === 'string' && s.password.trim() ? s.password.trim() : `murid-${idx + 1}`,
-              years,
-              groupId,
-              scoreVisible,
-            };
-          })
-        : [];
+        const rawGroupId = typeof s.groupId === 'string' ? s.groupId.trim() : '';
+        const groupId = rawGroupId && groupMap.has(rawGroupId) ? rawGroupId : '';
+        const scoreVisible = typeof s.scoreVisible === 'boolean' ? s.scoreVisible : true;
+
+        return {
+          id,
+          name: typeof s.name === 'string' && s.name.trim() ? s.name.trim() : `Murid ${idx + 1}`,
+          password: typeof s.password === 'string' && s.password.trim() ? s.password.trim() : `murid-${idx + 1}`,
+          years,
+          groupId,
+          scoreVisible,
+        };
+      });
 
       Object.keys(infaqYears).forEach((yr) => {
         const rawPayments = infaqYears[yr].payments && typeof infaqYears[yr].payments === 'object'
@@ -522,15 +571,21 @@
         infaqYears[yr] = { payments: normalizedPayments };
       });
 
-      const scoreLogs = Array.isArray(raw.scoreLogs)
-        ? raw.scoreLogs.map((item, idx) => ({
-            id: typeof item.id === 'string' && item.id ? item.id : `scr-${idx + 1}`,
-            studentId: typeof item.studentId === 'string' ? item.studentId : '',
-            delta: parseInt(item.delta, 10) || 0,
-            reason: typeof item.reason === 'string' ? item.reason : 'Penyesuaian skor',
-            date: typeof item.date === 'string' ? item.date : '',
-          }))
-        : [];
+      const rawLogs = Array.isArray(raw.scoreLogs)
+        ? raw.scoreLogs
+        : raw.scoreLogs && typeof raw.scoreLogs === 'object'
+        ? Object.values(raw.scoreLogs)
+        : wasSeeded
+        ? []
+        : createSeedData(false).scoreLogs;
+
+      const scoreLogs = rawLogs.map((item, idx) => ({
+        id: typeof item.id === 'string' && item.id ? item.id : `scr-${idx + 1}`,
+        studentId: typeof item.studentId === 'string' ? item.studentId : '',
+        delta: parseInt(item.delta, 10) || 0,
+        reason: typeof item.reason === 'string' ? item.reason : 'Penyesuaian skor',
+        date: typeof item.date === 'string' ? item.date : '',
+      }));
 
       const rawAnn = raw.announcementConfig && typeof raw.announcementConfig === 'object' ? raw.announcementConfig : {};
       const speedNum = parseInt(rawAnn.speedSeconds, 10);
@@ -547,18 +602,27 @@
         speedSeconds: Number.isFinite(speedNum) ? Math.min(60, Math.max(8, speedNum)) : 22,
       };
 
-      const transactions = Array.isArray(raw.transactions)
-        ? raw.transactions.map((t, idx) => ({
-            id: typeof t.id === 'string' && t.id ? t.id : `trx-${idx + 1}`,
-            type: t.type === 'expense' ? 'expense' : 'income',
-            title: typeof t.title === 'string' ? t.title : 'Transaksi',
-            amount: Math.max(0, parseInt(t.amount, 10) || 0),
-            date: typeof t.date === 'string' ? t.date : '2026-12-01',
-            note: typeof t.note === 'string' ? t.note : '',
-          }))
-        : [];
+      const rawTrx = Array.isArray(raw.transactions)
+        ? raw.transactions
+        : raw.transactions && typeof raw.transactions === 'object'
+        ? Object.values(raw.transactions)
+        : wasSeeded
+        ? []
+        : createSeedData(false).transactions;
+
+      const transactions = rawTrx.map((t, idx) => ({
+        id: typeof t.id === 'string' && t.id ? t.id : `trx-${idx + 1}`,
+        type: t.type === 'expense' ? 'expense' : 'income',
+        title: typeof t.title === 'string' ? t.title : 'Transaksi',
+        amount: Math.max(0, parseInt(t.amount, 10) || 0),
+        date: typeof t.date === 'string' ? t.date : '2026-12-01',
+        note: typeof t.note === 'string' ? t.note : '',
+      }));
 
       return {
+        meta: {
+          seeded: true,
+        },
         groups,
         students,
         infaqYears,
@@ -570,10 +634,21 @@
 
     function buildCloudPayload() {
       return {
-        ...db,
+        meta: {
+          seeded: true,
+        },
         groups: Array.isArray(db.groups) ? db.groups : [],
-        transactions: Array.isArray(db.transactions) && db.transactions.length > 0 ? db.transactions : [],
-        scoreLogs: Array.isArray(db.scoreLogs) && db.scoreLogs.length > 0 ? db.scoreLogs : [],
+        students: Array.isArray(db.students) ? db.students : [],
+        infaqYears: db.infaqYears && typeof db.infaqYears === 'object' ? db.infaqYears : { '2026': { payments: {} } },
+        scoreLogs: Array.isArray(db.scoreLogs) ? db.scoreLogs : [],
+        announcementConfig: db.announcementConfig || {
+          mainTitle: 'Pengumuman',
+          mainText: '',
+          studentAnnouncement: '',
+          displayMode: 'marquee',
+          speedSeconds: 22,
+        },
+        transactions: Array.isArray(db.transactions) ? db.transactions : [],
       };
     }
 
@@ -581,14 +656,14 @@
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (!saved) {
-          const initial = createSeedData();
+          const initial = createSeedData(false);
           localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
           return initial;
         }
         return normalizeDatabase(JSON.parse(saved));
       } catch (err) {
         console.error('Gagal memuat database:', err);
-        return createSeedData();
+        return createSeedData(false);
       }
     }
 
@@ -599,6 +674,7 @@
 
     function saveDatabaseLocalOnly() {
       try {
+        db.meta = { seeded: true };
         const serialized = JSON.stringify(db);
         localStorage.setItem(STORAGE_KEY, serialized);
         lastCloudSnapshot = serialized;
@@ -670,21 +746,25 @@
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const remote = await res.json();
 
+        // Jika remote === null:
+        // - Jika sudah pernah di-seed (db.meta?.seeded === true), jangan re-seed default! Pertahankan state kosong jika admin memang mengosongkannya.
+        // - Hanya seed sekali jika node benar-benar belum pernah diinisialisasi.
         if (remote === null) {
-          if (session.role === 'admin' && firebase.auth().currentUser) {
-            await pushDatabaseToCloud('Database awal berhasil dibuat di Firebase.');
+          if (!db.meta?.seeded) {
+            db = createSeedData(false);
+            saveDatabaseLocalOnly();
+            if (session.role === 'admin' && firebase.auth().currentUser) {
+              await pushDatabaseToCloud('Database awal berhasil dibuat di Firebase.');
+            } else {
+              renderApp();
+            }
+          } else {
+            syncStatusText = '● Real-Time Aktif';
           }
           return;
         }
 
         const normalized = normalizeDatabase(remote);
-        if (lastCloudSnapshot && !Array.isArray(remote.transactions) && db.transactions.length === 0) {
-          normalized.transactions = [];
-        }
-        if (lastCloudSnapshot && !Array.isArray(remote.scoreLogs) && db.scoreLogs.length === 0) {
-          normalized.scoreLogs = [];
-        }
-
         const serialized = JSON.stringify(normalized);
         if (serialized !== lastCloudSnapshot) {
           db = normalized;
@@ -735,6 +815,8 @@
       studentSearch: '',
       adminGroupFilter: 'all',
       newGroupNameInput: '',
+      editingGroupId: null,
+      editingGroupNameInput: '',
       editingStudentId: null,
       studentFormDraft: { name: '', password: '', groupId: '', scoreVisible: true },
 
@@ -1165,7 +1247,7 @@
         keyword: 'RESET',
         okText: 'Reset Data Sekarang',
         onExecute: () => {
-          db = createSeedData();
+          db = createSeedData(true);
           ui.selectedInfaqYear = getSortedYears().pop() || '2026';
           ui.studentPortalYear = ui.selectedInfaqYear;
           ui.selectedScoreStudentId = db.students[0]?.id || '';
@@ -1174,6 +1256,8 @@
           ui.adminGroupFilter = 'all';
           ui.infaqGroupFilter = 'all';
           ui.rankingGroupFilter = 'all';
+          ui.editingGroupId = null;
+          ui.editingGroupNameInput = '';
           ui.editingStudentId = null;
           ui.studentFormDraft = { name: '', password: '', groupId: '', scoreVisible: true };
           pushDatabaseToCloud('Seluruh data berhasil direset ke data awal.');
@@ -1930,7 +2014,7 @@
     }
 
     // -----------------------------------------------------------------------
-    // TAB 1: DATA MURID, PENGELOMPOKAN KHUSUS ADMIN & VISIBILITAS SKOR MURID
+    // TAB 1: DATA MURID, PENGELOMPOKAN KHUSUS ADMIN (TAMBAH/EDIT/HAPUS) & VISIBILITAS SKOR
     // -----------------------------------------------------------------------
     function renderAdminStudentsTab() {
       const isEditing = Boolean(ui.editingStudentId);
@@ -2052,7 +2136,7 @@
               <div>
                 <h3 class="text-base font-bold text-slate-800">Kelompok Internal (Khusus Admin)</h3>
                 <p class="text-xs text-slate-500">
-                  Buat atau hapus kelompok untuk memfilter murid, infaq, dan peringkat di panel admin.
+                  Buat, edit nama, atau hapus kelompok untuk memfilter murid, infaq, dan peringkat di panel admin.
                 </p>
               </div>
 
@@ -2073,26 +2157,67 @@
                 </button>
               </div>
 
-              <div class="space-y-1.5 max-h-44 overflow-y-auto custom-scrollbar pr-1">
+              <div class="space-y-1.5 max-h-60 overflow-y-auto custom-scrollbar pr-1">
                 ${
                   groups.length === 0
-                    ? `<p class="text-xs text-slate-400 italic py-2 text-center">Belum ada kelompok dibuat.</p>`
+                    ? `<p class="text-xs text-slate-400 italic py-3 text-center">Belum ada kelompok aktif (tetap kosong hingga Anda menambahkan kelompok baru).</p>`
                     : groups
                         .map((g) => {
                           const memberCount = db.students.filter((s) => s.groupId === g.id).length;
+                          const isEditingThisGroup = ui.editingGroupId === g.id;
+
+                          if (isEditingThisGroup) {
+                            return `
+                              <div class="p-2.5 rounded-xl bg-emas-50/70 border border-emas-300 space-y-2">
+                                <input
+                                  type="text"
+                                  data-edit-group-input="${escapeHtml(g.id)}"
+                                  value="${escapeHtml(ui.editingGroupNameInput)}"
+                                  placeholder="Nama kelompok baru"
+                                  class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                                />
+                                <div class="flex items-center justify-end gap-1.5">
+                                  <button
+                                    type="button"
+                                    data-cancel-edit-group
+                                    class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition cursor-pointer"
+                                  >
+                                    Batal
+                                  </button>
+                                  <button
+                                    type="button"
+                                    data-save-edit-group="${escapeHtml(g.id)}"
+                                    class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-zamrud-700 hover:bg-zamrud-800 text-white transition cursor-pointer"
+                                  >
+                                    Simpan Nama
+                                  </button>
+                                </div>
+                              </div>
+                            `;
+                          }
+
                           return `
                           <div class="px-3 py-2 rounded-xl bg-krem-50 border border-slate-200/80 flex items-center justify-between gap-2 text-xs">
                             <div class="min-w-0">
                               <span class="font-bold text-slate-800 truncate block">${escapeHtml(g.name)}</span>
                               <span class="text-[11px] text-slate-500">${memberCount} murid</span>
                             </div>
-                            <button
-                              type="button"
-                              data-delete-group="${escapeHtml(g.id)}"
-                              class="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer shrink-0"
-                            >
-                              Hapus
-                            </button>
+                            <div class="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                data-edit-group="${escapeHtml(g.id)}"
+                                class="px-2 py-1 rounded-lg text-[11px] font-bold bg-emas-50 hover:bg-emas-100 text-emas-800 border border-emas-200 transition cursor-pointer"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                data-delete-group="${escapeHtml(g.id)}"
+                                class="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer"
+                              >
+                                Hapus
+                              </button>
+                            </div>
                           </div>
                         `;
                         })
@@ -2318,6 +2443,79 @@
         });
       });
 
+      document.querySelectorAll('[data-edit-group]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const grpId = btn.getAttribute('data-edit-group');
+          const grp = (db.groups || []).find((g) => g.id === grpId);
+          if (!grp) return;
+          ui.editingGroupId = grp.id;
+          ui.editingGroupNameInput = grp.name;
+          rerenderStudentsTab();
+        });
+      });
+
+      document.querySelectorAll('[data-cancel-edit-group]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          ui.editingGroupId = null;
+          ui.editingGroupNameInput = '';
+          rerenderStudentsTab();
+        });
+      });
+
+      document.querySelectorAll('[data-edit-group-input]').forEach((inp) => {
+        inp.addEventListener('input', (e) => {
+          ui.editingGroupNameInput = e.target.value;
+        });
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            const grpId = inp.getAttribute('data-edit-group-input');
+            document.querySelector(`[data-save-edit-group="${grpId}"]`)?.click();
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-save-edit-group]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const grpId = btn.getAttribute('data-save-edit-group');
+          const grp = (db.groups || []).find((g) => g.id === grpId);
+          if (!grp) return;
+
+          const inputEl = document.querySelector(`[data-edit-group-input="${grpId}"]`);
+          const nextName = (inputEl ? inputEl.value : ui.editingGroupNameInput || '').trim();
+          if (!nextName) {
+            showToast('Nama kelompok tidak boleh kosong.', 'warning');
+            return;
+          }
+          if (nextName === grp.name) {
+            ui.editingGroupId = null;
+            ui.editingGroupNameInput = '';
+            rerenderStudentsTab();
+            return;
+          }
+
+          const duplicateName = (db.groups || []).some(
+            (g) => g.id !== grpId && g.name.toLowerCase() === nextName.toLowerCase()
+          );
+          if (duplicateName) {
+            showToast('Kelompok dengan nama tersebut sudah ada.', 'warning');
+            return;
+          }
+
+          openConfirmModal({
+            title: 'Ubah Nama Kelompok Internal',
+            message: `Ubah nama kelompok dari "${grp.name}" menjadi "${nextName}"?`,
+            okText: 'Ya, Simpan Nama',
+            onConfirm: () => {
+              grp.name = nextName;
+              ui.editingGroupId = null;
+              ui.editingGroupNameInput = '';
+              pushDatabaseToCloud(`Nama kelompok diubah menjadi "${nextName}".`);
+            },
+          });
+        });
+      });
+
       document.querySelectorAll('[data-delete-group]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const grpId = btn.getAttribute('data-delete-group');
@@ -2334,6 +2532,10 @@
               db.students.forEach((st) => {
                 if (st.groupId === grpId) st.groupId = '';
               });
+              if (ui.editingGroupId === grpId) {
+                ui.editingGroupId = null;
+                ui.editingGroupNameInput = '';
+              }
               if (ui.studentFormDraft.groupId === grpId) ui.studentFormDraft.groupId = '';
               if (ui.adminGroupFilter === grpId) ui.adminGroupFilter = 'all';
               if (ui.infaqGroupFilter === grpId) ui.infaqGroupFilter = 'all';
