@@ -428,9 +428,11 @@
         announcementConfig: {
           mainTitle: 'Pengumuman',
           mainText:
-            'Assalamu’alaikum Warahmatullahi Wabarakatuh. Kegiatan belajar mengajar TPA AL-IKHLASH berjalan rutin pukul 16.00 – 17.30 WIB. Mohon perhatian terkait kelengkapan perlengkapan mengaji dan informasi infaq bulanan.',
+            'Assalamu’alaikum Warahmatullahi Wabarakatuh.\nKegiatan belajar mengajar TPA AL-IKHLASH berjalan rutin pukul 16.00 – 17.30 WIB.\nMohon perhatian terkait kelengkapan perlengkapan mengaji dan informasi infaq bulanan.',
+          mainTargetGroup: 'all',
           studentAnnouncement:
-            'Semangat murajaah hafalan dan menjaga adab yang baik ya! Silakan cek nominal, status infaq bulanan, serta catatan pembayaran di portal murid.',
+            'Semangat murajaah hafalan dan menjaga adab yang baik ya!\nSilakan cek nominal, status infaq bulanan, serta catatan pembayaran di portal murid.',
+          studentTargetGroup: 'all',
           displayMode: 'marquee',
           speedSeconds: 22,
         },
@@ -457,12 +459,22 @@
         announcementConfig: {
           mainTitle: 'Pengumuman',
           mainText: '',
+          mainTargetGroup: 'all',
           studentAnnouncement: '',
+          studentTargetGroup: 'all',
           displayMode: 'marquee',
           speedSeconds: 22,
         },
         transactions: [],
       };
+    }
+
+    function normalizeAnnouncementTarget(rawTarget, groupMap) {
+      if (typeof rawTarget !== 'string') return 'all';
+      const trimmed = rawTarget.trim();
+      if (!trimmed || trimmed === 'all') return 'all';
+      if (groupMap.has(trimmed)) return trimmed;
+      return 'all';
     }
 
     // Normalisasi data tanpa mengganti array/node kosong dengan seed jika sudah pernah di-seed
@@ -596,8 +608,10 @@
       const announcementConfig = {
         mainTitle: normalizedTitle,
         mainText: typeof rawAnn.mainText === 'string' ? rawAnn.mainText : '',
+        mainTargetGroup: normalizeAnnouncementTarget(rawAnn.mainTargetGroup, groupMap),
         studentAnnouncement:
           typeof rawAnn.studentAnnouncement === 'string' ? rawAnn.studentAnnouncement : '',
+        studentTargetGroup: normalizeAnnouncementTarget(rawAnn.studentTargetGroup, groupMap),
         displayMode: rawAnn.displayMode === 'static' ? 'static' : 'marquee',
         speedSeconds: Number.isFinite(speedNum) ? Math.min(60, Math.max(8, speedNum)) : 22,
       };
@@ -644,7 +658,9 @@
         announcementConfig: db.announcementConfig || {
           mainTitle: 'Pengumuman',
           mainText: '',
+          mainTargetGroup: 'all',
           studentAnnouncement: '',
+          studentTargetGroup: 'all',
           displayMode: 'marquee',
           speedSeconds: 22,
         },
@@ -858,6 +874,20 @@
         .replace(/'/g, '&#39;');
     }
 
+    // Mengubah karakter enter/baris baru menjadi <br> setelah di-escape agar aman dari XSS
+    function formatMultilineHtml(str) {
+      return escapeHtml(str || '').replace(/\r\n|\r|\n/g, '<br />');
+    }
+
+    // Untuk teks berjalan (marquee), baris baru diubah menjadi pemisah titik tengah agar tetap rapi menyamping
+    function formatMarqueeText(str) {
+      const normalized = String(str || '')
+        .replace(/\r\n|\r|\n/g, ' • ')
+        .replace(/\s+•\s+/g, ' • ')
+        .trim();
+      return escapeHtml(normalized);
+    }
+
     function formatRupiah(num) {
       const val = parseInt(num, 10) || 0;
       return new Intl.NumberFormat('id-ID', {
@@ -920,9 +950,16 @@
     }
 
     function getGroupName(groupId) {
-      if (!groupId) return 'Tanpa Kelompok';
+      if (!groupId || groupId === 'all') return 'Seluruh Murid';
       const found = (db.groups || []).find((g) => g.id === groupId);
       return found ? found.name : 'Tanpa Kelompok';
+    }
+
+    function isAnnouncementVisibleToStudent(targetGroupId, student) {
+      const target = targetGroupId || 'all';
+      if (target === 'all') return true;
+      if (!student) return false;
+      return (student.groupId || '') === target;
     }
 
     function matchesAdminGroupFilter(student, filterVal) {
@@ -1551,9 +1588,9 @@
     }
 
     // =========================================================================
-    // KOMPONEN BANNER PENGUMUMAN (TEKS BERJALAN / STATIS)
+    // KOMPONEN BANNER PENGUMUMAN (TEKS BERJALAN / STATIS, ENTER & TARGET KELOMPOK)
     // =========================================================================
-    function renderAnnouncementBanner(text, title = 'Pengumuman', compact = false) {
+    function renderAnnouncementBanner(text, title = 'Pengumuman', compact = false, targetBadgeLabel = '') {
       const cfg = db.announcementConfig;
       const cleanText = (text || '').trim();
       if (!cleanText) return '';
@@ -1565,16 +1602,25 @@
         <div class="${
           compact ? 'p-3.5' : 'p-4 sm:p-5'
         } rounded-2xl bg-gradient-to-r from-zamrud-900 via-zamrud-800 to-zamrud-900 text-white shadow-card border border-emas-400/35">
-          <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emas-400/20 border border-emas-300/40 text-emas-200 text-xs font-bold tracking-wide shrink-0 w-fit">
-              <svg class="w-4 h-4 text-emas-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"
-                />
-              </svg>
-              <span>${escapeHtml(title)}</span>
+          <div class="flex flex-col sm:flex-row sm:items-start gap-2.5 sm:gap-4">
+            <div class="flex items-center gap-2 shrink-0 flex-wrap">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emas-400/20 border border-emas-300/40 text-emas-200 text-xs font-bold tracking-wide w-fit">
+                <svg class="w-4 h-4 text-emas-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"
+                  />
+                </svg>
+                <span>${escapeHtml(title)}</span>
+              </div>
+              ${
+                targetBadgeLabel
+                  ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/10 text-krem-100 border border-white/15">
+                      ${escapeHtml(targetBadgeLabel)}
+                     </span>`
+                  : ''
+              }
             </div>
 
             <div class="flex-1 overflow-hidden min-w-0">
@@ -1584,12 +1630,12 @@
                        <div class="animate-marquee text-sm ${
                          compact ? 'sm:text-sm' : 'sm:text-base'
                        } font-medium text-krem-50 py-0.5" style="animation-duration: ${duration}s;">
-                         ${escapeHtml(cleanText)} &nbsp;&nbsp;&bull;&nbsp;&nbsp; ${escapeHtml(cleanText)}
+                         ${formatMarqueeText(cleanText)} &nbsp;&nbsp;&bull;&nbsp;&nbsp; ${formatMarqueeText(cleanText)}
                        </div>
                      </div>`
-                  : `<p class="text-sm ${
+                  : `<div class="text-sm ${
                       compact ? 'sm:text-sm' : 'sm:text-base'
-                    } font-medium text-krem-50 leading-relaxed">${escapeHtml(cleanText)}</p>`
+                    } font-medium text-krem-50 leading-relaxed">${formatMultilineHtml(cleanText)}</div>`
               }
             </div>
           </div>
@@ -1856,6 +1902,7 @@
         ui.selectedInfaqYear = sortedYears[sortedYears.length - 1];
       }
       const dupes = getDuplicatePasswordMap();
+      const mainTargetLabel = `Target: ${getGroupName(db.announcementConfig.mainTargetGroup)}`;
 
       const navItems = [
         { id: 'students', label: 'Data Murid & Kelompok' },
@@ -1937,7 +1984,12 @@
           </header>
 
           <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-            ${renderAnnouncementBanner(db.announcementConfig.mainText, db.announcementConfig.mainTitle)}
+            ${renderAnnouncementBanner(
+              db.announcementConfig.mainText,
+              db.announcementConfig.mainTitle,
+              false,
+              mainTargetLabel
+            )}
 
             ${
               dupes.size > 0
@@ -2136,7 +2188,7 @@
               <div>
                 <h3 class="text-base font-bold text-slate-800">Kelompok Internal (Khusus Admin)</h3>
                 <p class="text-xs text-slate-500">
-                  Buat, edit nama, atau hapus kelompok untuk memfilter murid, infaq, dan peringkat di panel admin.
+                  Buat, edit nama, atau hapus kelompok untuk memfilter murid, infaq, peringkat, dan pengumuman.
                 </p>
               </div>
 
@@ -2525,13 +2577,19 @@
 
           openConfirmModal({
             title: `Hapus Kelompok "${grp.name}"?`,
-            message: `Hapus kelompok "${grp.name}"? ${countMembers} murid pada kelompok ini akan otomatis menjadi "Tanpa Kelompok".`,
+            message: `Hapus kelompok "${grp.name}"? ${countMembers} murid pada kelompok ini akan otomatis menjadi "Tanpa Kelompok", dan target pengumuman kelompok ini akan dikembalikan ke "Seluruh Murid".`,
             okText: 'Ya, Hapus Kelompok',
             onConfirm: () => {
               db.groups = (db.groups || []).filter((g) => g.id !== grpId);
               db.students.forEach((st) => {
                 if (st.groupId === grpId) st.groupId = '';
               });
+              if (db.announcementConfig.mainTargetGroup === grpId) {
+                db.announcementConfig.mainTargetGroup = 'all';
+              }
+              if (db.announcementConfig.studentTargetGroup === grpId) {
+                db.announcementConfig.studentTargetGroup = 'all';
+              }
               if (ui.editingGroupId === grpId) {
                 ui.editingGroupId = null;
                 ui.editingGroupNameInput = '';
@@ -3822,22 +3880,37 @@
     }
 
     // -----------------------------------------------------------------------
-    // TAB 4: PENGATURAN PENGUMUMAN
+    // TAB 4: PENGATURAN PENGUMUMAN (TARGET KELOMPOK / SELURUH MURID & ENTER)
     // -----------------------------------------------------------------------
     function renderAdminAnnouncementsTab() {
       const cfg = db.announcementConfig;
+      const groups = db.groups || [];
+      const mainTarget = cfg.mainTargetGroup || 'all';
+      const studentTarget = cfg.studentTargetGroup || 'all';
+
+      const groupOptionsHtml = (selectedVal) => `
+        <option value="all" ${selectedVal === 'all' ? 'selected' : ''}>Seluruh Murid</option>
+        ${groups
+          .map(
+            (g) =>
+              `<option value="${escapeHtml(g.id)}" ${
+                selectedVal === g.id ? 'selected' : ''
+              }>Kelompok: ${escapeHtml(g.name)}</option>`
+          )
+          .join('')}
+      `;
 
       return `
         <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-card space-y-5">
           <div>
             <h2 class="text-lg font-bold text-slate-800">Pengaturan Pengumuman</h2>
             <p class="text-xs text-slate-500">
-              Atur pengumuman utama, mode teks berjalan/statis, kecepatan gerak, serta pengumuman khusus murid.
+              Pilih target pengumuman (seluruh murid atau per kelompok), serta gunakan tombol <kbd class="px-1.5 py-0.5 rounded bg-krem-100 border border-slate-300 font-mono text-[11px]">Enter</kbd> untuk membuat baris baru.
             </p>
           </div>
 
           <form id="announcement-form" class="space-y-4">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <label for="ann-title-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
                   Judul Pengumuman Utama
@@ -3850,57 +3923,79 @@
                 />
               </div>
 
-              <div class="grid grid-cols-2 gap-3">
-                <div>
-                  <label for="ann-mode-select" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                    Mode Tampilan
-                  </label>
-                  <select
-                    id="ann-mode-select"
-                    class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-zamrud-500"
-                  >
-                    <option value="marquee" ${cfg.displayMode === 'marquee' ? 'selected' : ''}>Teks Berjalan</option>
-                    <option value="static" ${cfg.displayMode === 'static' ? 'selected' : ''}>Teks Statis</option>
-                  </select>
-                </div>
+              <div>
+                <label for="ann-mode-select" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                  Mode Tampilan
+                </label>
+                <select
+                  id="ann-mode-select"
+                  class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                >
+                  <option value="marquee" ${cfg.displayMode === 'marquee' ? 'selected' : ''}>Teks Berjalan</option>
+                  <option value="static" ${cfg.displayMode === 'static' ? 'selected' : ''}>Teks Statis</option>
+                </select>
+              </div>
 
-                <div>
-                  <label for="ann-speed-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                    Kecepatan (detik)
-                  </label>
-                  <input
-                    id="ann-speed-input"
-                    type="number"
-                    inputmode="numeric"
-                    min="8"
-                    max="60"
-                    step="1"
-                    value="${parseInt(cfg.speedSeconds, 10) || 22}"
-                    class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-zamrud-500"
-                  />
-                </div>
+              <div>
+                <label for="ann-speed-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                  Kecepatan (detik)
+                </label>
+                <input
+                  id="ann-speed-input"
+                  type="number"
+                  inputmode="numeric"
+                  min="8"
+                  max="60"
+                  step="1"
+                  value="${parseInt(cfg.speedSeconds, 10) || 22}"
+                  class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                />
               </div>
             </div>
 
-            <div>
-              <label for="ann-main-text" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                Isi Pengumuman Utama
-              </label>
+            <div class="p-4 rounded-2xl bg-krem-50/70 border border-slate-200/90 space-y-2.5">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <label for="ann-main-text" class="text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Isi Pengumuman Utama (Bisa Tekan Enter untuk Baris Baru)
+                </label>
+                <div class="flex items-center gap-2">
+                  <label for="ann-main-target" class="text-xs font-semibold text-slate-600">Tampilkan ke:</label>
+                  <select
+                    id="ann-main-target"
+                    class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                  >
+                    ${groupOptionsHtml(mainTarget)}
+                  </select>
+                </div>
+              </div>
               <textarea
                 id="ann-main-text"
-                rows="3"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                rows="4"
+                placeholder="Tulis pengumuman utama di sini. Tekan Enter untuk pindah ke baris baru..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-zamrud-500 leading-relaxed"
               >${escapeHtml(cfg.mainText)}</textarea>
             </div>
 
-            <div>
-              <label for="ann-student-text" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                Pengumuman Khusus Murid
-              </label>
+            <div class="p-4 rounded-2xl bg-emas-50/50 border border-emas-200/90 space-y-2.5">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <label for="ann-student-text" class="text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Pengumuman Khusus Murid (Bisa Tekan Enter untuk Baris Baru)
+                </label>
+                <div class="flex items-center gap-2">
+                  <label for="ann-student-target" class="text-xs font-semibold text-slate-600">Tampilkan ke:</label>
+                  <select
+                    id="ann-student-target"
+                    class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                  >
+                    ${groupOptionsHtml(studentTarget)}
+                  </select>
+                </div>
+              </div>
               <textarea
                 id="ann-student-text"
-                rows="2"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-zamrud-500"
+                rows="3"
+                placeholder="Tulis pengumuman khusus murid di sini. Tekan Enter untuk pindah ke baris baru..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-zamrud-500 leading-relaxed"
               >${escapeHtml(cfg.studentAnnouncement)}</textarea>
             </div>
 
@@ -3924,14 +4019,18 @@
         e.preventDefault();
         const mainTitle = (document.getElementById('ann-title-input')?.value || '').trim() || 'Pengumuman';
         const mainText = (document.getElementById('ann-main-text')?.value || '').trim();
+        const mainTargetGroup = document.getElementById('ann-main-target')?.value || 'all';
         const studentAnnouncement = (document.getElementById('ann-student-text')?.value || '').trim();
+        const studentTargetGroup = document.getElementById('ann-student-target')?.value || 'all';
         const displayMode = document.getElementById('ann-mode-select')?.value === 'static' ? 'static' : 'marquee';
         const rawSpeed = parseWholeNumberInput(document.getElementById('ann-speed-input')?.value);
         const speedSeconds = Number.isFinite(rawSpeed) ? Math.min(60, Math.max(8, rawSpeed)) : 22;
 
         openConfirmModal({
           title: 'Peringatan Perubahan Pengumuman',
-          message: `Simpan perubahan pengumuman (Mode: ${
+          message: `Simpan pengumuman dengan target Utama: "${getGroupName(
+            mainTargetGroup
+          )}" dan Khusus Murid: "${getGroupName(studentTargetGroup)}" (Mode: ${
             displayMode === 'marquee' ? `Teks Berjalan ${speedSeconds}s` : 'Teks Statis'
           })?`,
           okText: 'Ya, Simpan Pengumuman',
@@ -3939,7 +4038,9 @@
             db.announcementConfig = {
               mainTitle,
               mainText,
+              mainTargetGroup,
               studentAnnouncement,
+              studentTargetGroup,
               displayMode,
               speedSeconds,
             };
@@ -4298,7 +4399,17 @@
       const ranked = getRankedStudents();
       const myRankInfo = ranked.find((r) => r.id === student.id) || { totalScore: 0, rank: '-' };
       const myScoreLogs = (db.scoreLogs || []).filter((l) => l.studentId === student.id);
-      const studentAnnText = (db.announcementConfig.studentAnnouncement || db.announcementConfig.mainText || '').trim();
+
+      const showMainToStudent = isAnnouncementVisibleToStudent(db.announcementConfig.mainTargetGroup, student);
+      const showSpecialToStudent = isAnnouncementVisibleToStudent(
+        db.announcementConfig.studentTargetGroup,
+        student
+      );
+
+      const mainAnnTextForStudent = showMainToStudent ? (db.announcementConfig.mainText || '').trim() : '';
+      const studentAnnText = showSpecialToStudent
+        ? (db.announcementConfig.studentAnnouncement || '').trim()
+        : '';
 
       return `
         <div class="min-h-screen flex flex-col bg-krem-50">
@@ -4357,19 +4468,23 @@
           </header>
 
           <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
-            <div class="space-y-3">
-              ${renderAnnouncementBanner(db.announcementConfig.mainText, db.announcementConfig.mainTitle, true)}
-              ${
-                studentAnnText
-                  ? `<div class="p-4 rounded-2xl bg-emas-50 border border-emas-300 text-slate-800 shadow-2xs">
-                      <p class="text-xs font-extrabold uppercase tracking-wider text-emas-700 mb-1">
-                        Pengumuman Khusus Murid
-                      </p>
-                      <p class="text-sm font-medium leading-relaxed">${escapeHtml(studentAnnText)}</p>
-                     </div>`
-                  : ''
-              }
-            </div>
+            ${
+              mainAnnTextForStudent || studentAnnText
+                ? `<div class="space-y-3">
+                    ${renderAnnouncementBanner(mainAnnTextForStudent, db.announcementConfig.mainTitle, true)}
+                    ${
+                      studentAnnText
+                        ? `<div class="p-4 rounded-2xl bg-emas-50 border border-emas-300 text-slate-800 shadow-2xs">
+                            <p class="text-xs font-extrabold uppercase tracking-wider text-emas-700 mb-1">
+                              Pengumuman Khusus Murid
+                            </p>
+                            <div class="text-sm font-medium leading-relaxed">${formatMultilineHtml(studentAnnText)}</div>
+                           </div>`
+                        : ''
+                    }
+                   </div>`
+                : ''
+            }
 
             <section class="grid grid-cols-1 ${scoreVisible ? 'sm:grid-cols-3' : 'sm:grid-cols-1'} gap-4">
               <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-card">
